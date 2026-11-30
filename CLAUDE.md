@@ -7,8 +7,7 @@
 - 실서버 시험 방 6727("배포 확인용")은 30일 뒤 자동 삭제된다. 옛 "main" 방(반티 데이터)은 더는 닿는 길이 없다(라우팅 없음).
 
 **주의**
-- 배포는 `npx wrangler deploy` (Cloudflare Workers + Durable Object). GitHub push만으로는 배포 안 됨. 이 컴은 class-soccer의 wrangler로 돌림: `node ..\class-soccer
-ode_modules\wranglerin\wrangler.js deploy`. 로컬 시험은 같은 wrangler로 `dev --port 8799`.
+- 배포는 `npx wrangler deploy` (Cloudflare Workers + Durable Object). GitHub push만으로는 배포 안 됨. 이 컴은 class-soccer의 wrangler로 돌림: `node ..\class-soccer\node_modules\wrangler\bin\wrangler.js deploy`. 로컬 시험은 같은 wrangler로 `dev --port 8799`.
 - 구조: 방 = DO `idFromName("room:"+코드)`. `/api/new`가 빈 코드를 뽑아 만듦, 방 API는 `/api/r/<코드>/state|vote|admin|admin-state|img/<id>`. 아이 주소 `/<코드>`는 워커가 index.html을 내줌.
 - 저장할 때마다 DO alarm을 30일 뒤로 밂 → 30일 안 쓰면 deleteAll(사진 포함). 이름은 안 받음. 번호는 1~인원(방 만들 때 정함, 선생님 화면 아래에서 고침, 최대 40).
 - 비밀번호 8번 틀리면 1분 잠금(메모리). 비밀번호는 서버에 평문 저장(학교 안 용도라 이 정도).
