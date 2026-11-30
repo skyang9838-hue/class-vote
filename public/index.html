@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리 반 투표</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;800&display=swap">
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
 <div class="wrap" id="app"></div>
@@ -13,40 +13,79 @@
 <script>
 const app = document.getElementById("app");
 const bar = document.getElementById("bar");
+// 방 번호: 주소(/4827)가 먼저, 없으면 이 기기가 마지막으로 들어간 방
+let room = (location.pathname.match(/^\/(\d{4})\/?$/) || [])[1] || null;
+try { if (!room) room = localStorage.getItem("vote-room") || null; } catch {}
 let num = null;
-try { const v = localStorage.getItem("vote-num"); num = v === null || v === "" ? null : Number(v); } catch {}
-let st = null, picked = [], lastRoundKey = "", sending = false, err = "";
+const loadNum = () => { num = null; try { const v = localStorage.getItem("vote-num:" + room); num = v ? Number(v) : null; } catch {} };
+if (room) { loadNum(); history.replaceState(null, "", "/" + room); }
+let st = null, picked = [], lastRoundKey = "", sending = false, err = "", roomErr = "";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const img = (u) => `background-image:url('${encodeURI(u)}')`;
 
-function login() {
-  if (document.getElementById("n")) return; // 입력 중인 칸을 지우지 않는다
+// 숫자 칸 하나 + 입장 버튼 화면
+function askBox(id, title, sub, onGo) {
+  if (document.getElementById(id)) return; // 입력 중인 칸을 지우지 않는다
   bar.style.display = "none";
   app.innerHTML = `<div class="center">
     <h1>우리 반 <span>투표</span> 🗳️</h1>
-    <div class="big">내 번호를 입력하세요</div>
-    <input id="n" type="number" inputmode="numeric" min="0" style="font-size:32px;width:160px;text-align:center">
+    <div class="big">${title}</div>${sub}
+    <input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="font-size:36px;width:200px;text-align:center;letter-spacing:4px">
     <button id="go" style="font-size:22px">입장하기</button>
-    <div class="err" id="e"></div></div>`;
-  const n = document.getElementById("n");
+    <div class="err" id="e">${esc(roomErr)}</div></div>`;
+  const n = document.getElementById(id);
   n.focus();
-  const go = () => {
-    const v = n.value.trim() === "" ? NaN : Number(n.value);
-    const max = st && st.total ? st.total : 40;
-    if (!Number.isInteger(v) || v < 0 || v > max) { document.getElementById("e").textContent = `0~${max} 사이 번호를 넣어 주세요`; return; }
-    num = v;
-    try { localStorage.setItem("vote-num", String(v)); } catch {}
-    poll();
-  };
+  const go = () => onGo(n.value.replace(/\D/g, ""), (m) => (document.getElementById("e").textContent = m));
   document.getElementById("go").onclick = go;
   n.onkeydown = (e) => { if (e.key === "Enter") go(); };
+}
+
+function askRoom() {
+  askBox("rc", "방 번호 4자리를 넣으세요", `<p class="sub">선생님 화면에 있는 번호예요</p>`, async (v, say) => {
+    if (!/^\d{4}$/.test(v)) return say("숫자 4자리를 넣어 주세요");
+    const d = await (await fetch(`/api/r/${v}/state`)).json().catch(() => null);
+    if (!d || !d.exists) return say("없는 방 번호예요. 다시 확인해 주세요");
+    enterRoom(v);
+  });
+  const c = app.querySelector(".center");
+  if (c && !document.getElementById("tlink")) c.insertAdjacentHTML("beforeend", `<a id="tlink" href="/teacher" style="color:var(--sub);margin-top:24px">선생님이세요? 투표방 만들기 →</a>`);
+}
+
+function enterRoom(code) {
+  room = code; roomErr = ""; st = null; lastRoundKey = "";
+  try { localStorage.setItem("vote-room", code); } catch {}
+  history.replaceState(null, "", "/" + code);
+  loadNum();
+  app.innerHTML = "";
+  poll();
+}
+
+function leaveRoom(msg) {
+  room = null; num = null; st = null; roomErr = msg || "";
+  try { localStorage.removeItem("vote-room"); } catch {}
+  history.replaceState(null, "", "/");
+  app.innerHTML = "";
+  render();
+}
+
+function login() {
+  askBox("n", "내 번호를 입력하세요", `<p class="sub">${room}번 방${st && st.topic ? " · " + esc(st.topic) : ""} <a href="#" id="other" style="color:var(--sub)">다른 방</a></p>`, (v, say) => {
+    const n = v === "" ? NaN : Number(v);
+    const max = st && st.total ? st.total : 40;
+    if (!Number.isInteger(n) || n < 1 || n > max) return say(`1~${max} 사이 번호를 넣어 주세요`);
+    num = n;
+    try { localStorage.setItem("vote-num:" + room, String(n)); } catch {}
+    poll();
+  });
+  const o = document.getElementById("other");
+  if (o) o.onclick = (e) => { e.preventDefault(); leaveRoom(); };
 }
 
 function header() {
   return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
     <h1>우리 반 <span>투표</span> 🗳️${st && st.topic ? `<div class="topic">${esc(st.topic)}</div>` : ""}</h1>
-    <span class="pill">${num}번 <a href="#" id="out" style="color:var(--sub);margin-left:6px">바꾸기</a></span></div>`;
+    <span class="pill">${room}번 방 · ${num}번 <a href="#" id="out" style="color:var(--sub);margin-left:6px">바꾸기</a></span></div>`;
 }
 
 function results(counts, mode) {
@@ -58,8 +97,9 @@ function results(counts, mode) {
 }
 
 function render() {
+  if (!room) return askRoom();
+  if (!st) return; // 첫 상태를 받는 중
   if (num === null) return login();
-  if (!st || !st.ready) { bar.style.display = "none"; app.innerHTML = header() + `<div class="center"><div class="big">선생님이 투표를 준비하고 있어요 ⏳</div></div>`; bindOut(); return; }
   if (st.winner) {
     bar.style.display = "none";
     app.innerHTML = header() + `<div class="center"><div class="big">🎉 1등은</div>
@@ -116,13 +156,13 @@ function cardHtml(it, selectable, ex) {
 
 function bindOut() {
   const o = document.getElementById("out");
-  if (o) o.onclick = (e) => { e.preventDefault(); num = null; try { localStorage.removeItem("vote-num"); } catch {} render(); };
+  if (o) o.onclick = (e) => { e.preventDefault(); num = null; try { localStorage.removeItem("vote-num:" + room); } catch {} app.innerHTML = ""; render(); };
 }
 
 async function send() {
   sending = true; err = ""; render();
   try {
-    const res = await fetch("/api/vote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ num, ids: picked }) });
+    const res = await fetch(`/api/r/${room}/vote`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ num, ids: picked }) });
     const d = await res.json();
     if (!res.ok) err = d.error || "다시 해 주세요";
   } catch { err = "인터넷을 확인해 주세요"; }
@@ -131,9 +171,12 @@ async function send() {
 }
 
 async function poll(force) {
+  if (!room) return render();
   try {
-    const res = await fetch("/api/state?num=" + (num === null ? "" : num));
-    st = await res.json();
+    const res = await fetch(`/api/r/${room}/state?num=` + (num === null ? "" : num));
+    const d = await res.json();
+    if (!d.exists) return leaveRoom("방이 없어졌어요. 방 번호를 다시 넣어 주세요");
+    st = d;
     const key = st.round ? st.round.n + ":" + st.round.open : "none";
     if (key !== lastRoundKey) { picked = st.mine ? [...st.mine] : []; lastRoundKey = key; err = ""; }
     else if (force && st.mine) picked = [...st.mine];
@@ -142,7 +185,12 @@ async function poll(force) {
   render();
 }
 poll();
-setInterval(() => { if (!sending) poll(); }, 2000);
+// 묻는 횟수 줄이기: 투표할 차례(아직 안 냄)면 2초, 기다리는 중이면 4초, 화면이 꺼져 있으면 쉰다
+(function loop() {
+  const busy = st && st.round && st.round.open && !st.mine;
+  setTimeout(() => { if (room && num !== null && !sending && !document.hidden) poll(); loop(); }, busy ? 2000 : 4000);
+})();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && room && num !== null) poll(); });
 </script>
 </body>
 </html>

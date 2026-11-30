@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리 반 투표 · 선생님</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;800&display=swap">
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/style.css?v=3">
+<script src="/qrcode.js"></script>
 <style>
   .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
   .panel label { display:flex; gap:8px; align-items:center; font-weight:800; }
@@ -38,13 +39,23 @@
 <div class="wrap" id="app"></div>
 <script>
 const app = document.getElementById("app");
-let key = null;
-try { key = new URLSearchParams(location.search).get("key") || localStorage.getItem("vote-key"); } catch {}
-let st = null, err = "", editing = false, draft = [];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const img = (u) => `background-image:url('${encodeURI(u)}')`;
-const joinUrl = location.origin;
-const JOIN = "is.gd/vote63";
+const JOIN = "is.gd/vote63"; // 첫 화면으로 가는 짧은 주소 (아이들이 치기 쉬움)
+
+// 이 브라우저가 기억하는 내 방들: [{code, key, topic, at}]
+function rooms() { try { return JSON.parse(localStorage.getItem("vote-rooms") || "[]"); } catch { return []; } }
+function remember(code, key, topic) {
+  const list = rooms().filter((r) => r.code !== code);
+  list.unshift({ code, key, topic: topic || "", at: Date.now() });
+  try { localStorage.setItem("vote-rooms", JSON.stringify(list.slice(0, 20))); } catch {}
+}
+function forget(code) { try { localStorage.setItem("vote-rooms", JSON.stringify(rooms().filter((r) => r.code !== code))); } catch {} }
+
+let room = new URLSearchParams(location.search).get("r");
+if (room && !/^\d{4}$/.test(room)) room = null;
+let key = room ? (rooms().find((r) => r.code === room) || {}).key || null : null;
+let st = null, err = "";
 let selId = null; // 사진을 붙여 넣을 카드
 // TV에 띄울 때 결과·번호별 선택을 숨길 수 있다 (이 브라우저에만 기억)
 let showRes = true, showWho = false;
@@ -53,55 +64,114 @@ function saveView() { try { localStorage.setItem("vote-show-res", showRes ? "1" 
 
 async function admin(action, extra = {}) {
   err = "";
-  const res = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, key, ...extra }) });
+  const res = await fetch(`/api/r/${room}/admin`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, key, ...extra }) });
   const d = await res.json();
   if (!res.ok) err = d.error || "실패";
   return d;
 }
 
-async function first() {
-  const pub = await (await fetch("/api/state")).json();
-  if (pub.ready && !pub.hasPin) {
-    app.innerHTML = `<div class="center"><h1>우리 반 투표 · <span>선생님</span></h1>
-      <div class="big">선생님 비밀번호를 정해 주세요</div><p class="sub">4자 이상. 이 브라우저는 기억해요</p>
-      <input id="k" type="password" style="width:260px;text-align:center"><button id="go">정하기</button><span class="err" id="e"></span></div>`;
-    document.getElementById("go").onclick = async () => {
-      const d = await admin("setpin", { pin: document.getElementById("k").value.trim() });
-      if (d.key) { key = d.key; save(); load(); } else document.getElementById("e").textContent = err;
-    };
-    return;
-  }
-  if (pub.ready && !key) {
-    app.innerHTML = `<div class="center"><h1>우리 반 투표 · <span>선생님</span></h1>
-      <div class="big">선생님 비밀번호</div>
-      <input id="k" type="password" style="width:260px;text-align:center"><button id="go">들어가기</button></div>`;
-    const go = () => { key = document.getElementById("k").value.trim(); save(); load(); };
-    document.getElementById("go").onclick = go;
-    document.getElementById("k").onkeydown = (e) => { if (e.key === "Enter") go(); };
-    return;
-  }
-  if (!pub.ready) {
-    app.innerHTML = `<div class="center"><h1>우리 반 투표 · <span>선생님</span></h1>
-      <div class="big">무엇을 정하나요? <span class="hint">(안 써도 돼요)</span></div><input id="tp" class="topicin" placeholder="예: 현장체험 장소" style="text-align:center">
-      <div class="big">마지막 번호</div><input id="t" type="number" value="25" style="width:120px;text-align:center;font-size:28px">
-      <div class="big">선생님 비밀번호</div><input id="p" type="password" style="width:200px;text-align:center">
-      <button id="mk">투표 만들기</button></div>`;
-    document.getElementById("mk").onclick = async () => {
-      const d = await admin("create", { total: Number(document.getElementById("t").value), pin: document.getElementById("p").value.trim() });
-      if (d.key) { key = d.key; save(); await admin("topic", { topic: document.getElementById("tp").value }); load(); return; }
-      if (d.key) { key = d.key; save(); load(); } else alert(err);
-    };
-    return;
-  }
+const TOP = `<h1>우리 반 투표 · <span>선생님</span></h1>`;
+function go(code) { location.href = "/teacher?r=" + code; }
+
+// 방 없이 들어왔을 때: 내 방 목록 · 새 방 만들기 · 다른 컴에서 만든 방 열기
+function home() {
+  st = null;
+  const list = rooms();
+  app.innerHTML = `${TOP}
+    ${list.length ? `<div class="panel" style="flex-direction:column;align-items:stretch"><b>내 투표방</b>
+      ${list.map((r) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button data-open="${r.code}" style="font-size:22px;min-width:110px">${r.code}</button>
+        <span style="flex:1;font-weight:800">${esc(r.topic || "(주제 없음)")}</span>
+        <button class="ghost" data-forget="${r.code}" title="이 브라우저 목록에서만 빼요">목록에서 빼기</button></div>`).join("")}</div>` : ""}
+    <div class="panel" style="flex-direction:column;align-items:stretch">
+      <b style="font-size:22px">새 투표방 만들기</b>
+      <label>무엇을 정하나요? <input id="tp" class="topicin" placeholder="예: 반티 고르기 (안 써도 돼요)"></label>
+      <label>우리 반 인원 <input id="t" type="number" min="1" max="40" value="25" style="width:100px;text-align:center"> 명 <span class="hint" style="margin:0">(아이들은 1번~이 번호까지)</span></label>
+      <label>선생님 비밀번호 <input id="p" type="password" placeholder="4자 이상" style="width:200px"></label>
+      <div><button id="mk">방 만들기</button> <span class="err" id="e1"></span></div>
+      <p class="hint">숫자 4자리 방 번호가 나와요. 이 브라우저는 방을 기억하고, 다른 컴퓨터에서는 방 번호와 비밀번호로 들어와요. 30일 동안 안 쓴 방은 사진까지 자동으로 지워져요. 아이 이름은 받지 않아요.</p>
+    </div>
+    <div class="panel"><b>다른 컴퓨터에서 만든 방 열기</b>
+      <input id="oc" inputmode="numeric" placeholder="방 번호 4자리" style="width:160px">
+      <input id="op" type="password" placeholder="비밀번호" style="width:160px">
+      <button class="ghost" id="open">열기</button> <span class="err" id="e2"></span></div>
+    <p class="hint" style="margin-top:24px"><a href="/" style="color:var(--sub)">← 아이들 첫 화면</a></p>`;
+  app.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => go(b.dataset.open));
+  app.querySelectorAll("[data-forget]").forEach((b) => b.onclick = () => { forget(b.dataset.forget); home(); });
+  document.getElementById("mk").onclick = async () => {
+    const e1 = document.getElementById("e1");
+    const pin = document.getElementById("p").value.trim();
+    if (pin.length < 4) return (e1.textContent = "비밀번호는 4자 이상으로 정해 주세요");
+    e1.textContent = "만드는 중…";
+    const topic = document.getElementById("tp").value.trim();
+    const res = await fetch("/api/new", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin, total: Number(document.getElementById("t").value), topic }) }).catch(() => null);
+    const d = res ? await res.json().catch(() => ({})) : {};
+    if (!d.code) return (e1.textContent = d.error || "인터넷을 확인해 주세요");
+    remember(d.code, d.key, topic);
+    go(d.code);
+  };
+  const open = async () => {
+    const code = document.getElementById("oc").value.replace(/\D/g, ""), pin = document.getElementById("op").value.trim();
+    const e2 = document.getElementById("e2");
+    if (!/^\d{4}$/.test(code)) return (e2.textContent = "방 번호는 숫자 4자리예요");
+    const res = await fetch(`/api/r/${code}/admin-state?key=` + encodeURIComponent(pin));
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return (e2.textContent = d.error || "열 수 없어요");
+    remember(code, pin, d.topic);
+    go(code);
+  };
+  document.getElementById("open").onclick = open;
+  document.getElementById("op").onkeydown = (e) => { if (e.key === "Enter") open(); };
+}
+
+// 이 방의 비밀번호를 모를 때
+function askKey(msg) {
+  app.innerHTML = `<div class="center">${TOP}
+    <div class="big">${room}번 방 비밀번호</div>
+    <input id="k" type="password" style="width:260px;text-align:center"><button id="gk">들어가기</button>
+    <span class="err">${esc(msg || "")}</span><a href="/teacher" style="color:var(--sub)">← 내 방 목록</a></div>`;
+  const k = document.getElementById("k"); k.focus();
+  const f = () => { key = k.value.trim(); load(); };
+  document.getElementById("gk").onclick = f;
+  k.onkeydown = (e) => { if (e.key === "Enter") f(); };
+}
+
+function first() {
+  if (!room) return home();
+  if (!key) return askKey();
   load();
 }
-function save() { try { localStorage.setItem("vote-key", key); } catch {} }
 
 async function load() {
-  const res = await fetch("/api/admin-state?key=" + encodeURIComponent(key));
-  if (!res.ok) { key = null; try { localStorage.removeItem("vote-key"); } catch {} return first(); }
+  const res = await fetch(`/api/r/${room}/admin-state?key=` + encodeURIComponent(key)).catch(() => null);
+  if (!res) return; // 인터넷이 잠깐 끊김: 다음 새로 고침 때 다시
+  if (res.status === 404) {
+    forget(room);
+    app.innerHTML = `<div class="center">${TOP}<div class="big">${room}번 방이 없어요</div><p class="sub">30일 동안 안 써서 지워졌을 수 있어요</p><a href="/teacher" style="color:var(--sub)">← 새 방 만들기</a></div>`;
+    st = null; return;
+  }
+  if (!res.ok) { const d = await res.json().catch(() => ({})); key = null; st = null; return askKey(d.error); }
   st = await res.json();
+  remember(room, key, st.topic);
   render();
+}
+
+// 아이들이 찍을 QR (방 주소를 담는다)
+function qrSvg(text, px) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 2, s = n + m * 2;
+  let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m},${y + m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${s} ${s}" width="${px}" height="${px}" shape-rendering="crispEdges" style="background:#fff;border-radius:10px;display:block"><path d="${d}" fill="#000"/></svg>`;
+}
+const roomUrl = () => location.origin + "/" + room;
+function showBigQr() {
+  const o = document.createElement("div");
+  o.style.cssText = "position:fixed;inset:0;background:rgba(10,11,14,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:9;cursor:pointer;padding:16px;text-align:center";
+  o.innerHTML = qrSvg(roomUrl(), Math.min(innerWidth - 32, innerHeight - 220, 560))
+    + `<div class="join" style="font-size:clamp(24px,4vw,40px)"><b>${JOIN}</b> → 방 번호 <b style="font-size:1.4em">${room}</b></div><div class="sub">아무 데나 누르면 닫혀요</div>`;
+  o.onclick = () => o.remove();
+  document.body.appendChild(o);
 }
 
 function results(r) {
@@ -123,27 +193,10 @@ function whoPicked() {
   const alive = st.items.filter((i) => st.alive.includes(i.id));
   const by = Object.fromEntries(alive.map((i) => [i.id, []]));
   for (const [num, ids] of Object.entries(votes)) for (const id of ids || []) if (by[id]) by[id].push(Number(num));
-  const none = Array.from({ length: st.total + 1 }, (_, i) => i).filter((k) => !votes[k]);
+  const none = Array.from({ length: st.total }, (_, i) => i + 1).filter((k) => !votes[k]);
   const list = (a) => a.length ? a.sort((x, y) => x - y).join(", ") : "—";
   return `<div class="who">` + alive.map((it) => `<div class="wr"><b>${esc(it.name || "(이름 없음)")}</b><span>${list(by[it.id])}</span></div>`).join("")
     + `<div class="wr none"><b>안 냄</b><span>${list(none)}</span></div></div>`;
-}
-
-function renderEdit() {
-  app.innerHTML = `<h1>투표 <span>항목</span> 고치기</h1>
-    <p class="sub">이름은 꼭, 사진 주소·쇼핑몰 주소는 있으면 넣어요. 새 항목은 남은 후보에 들어가요.</p>
-    <div id="rows">${draft.map((it, i) => `<div class="panel ed" data-i="${i}" style="margin-bottom:10px">
-      <div class="thumb" style="${it.img ? img(it.img) : ""};width:56px;height:56px;border-radius:10px;background-size:cover;background-position:center;background-color:#2a2d36"></div>
-      <input data-k="name" placeholder="이름" value="${esc(it.name)}" style="width:160px">
-      <input data-k="img" placeholder="사진 주소" value="${esc(it.img)}" style="flex:1;min-width:180px">
-      <input data-k="url" placeholder="쇼핑몰 주소" value="${esc(it.url)}" style="flex:1;min-width:180px">
-      <button class="ghost" data-del="${i}">지우기</button></div>`).join("")}</div>
-    <div class="panel"><button class="ghost" id="add">+ 항목 추가</button><button id="savei">저장</button><button class="ghost" id="cancel">취소</button><span class="err">${esc(err)}</span></div>`;
-  const sync = () => app.querySelectorAll(".ed").forEach((row) => { const it = draft[row.dataset.i]; row.querySelectorAll("input").forEach((inp) => it[inp.dataset.k] = inp.value); });
-  app.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { sync(); draft.splice(Number(b.dataset.del), 1); renderEdit(); });
-  document.getElementById("add").onclick = () => { sync(); draft.push({ id: "", name: "", img: "", url: "" }); renderEdit(); };
-  document.getElementById("cancel").onclick = () => { editing = false; err = ""; render(); };
-  document.getElementById("savei").onclick = async () => { sync(); await admin("items", { items: draft }); if (!err) { editing = false; await load(); } else renderEdit(); };
 }
 
 // 사진을 줄여 jpeg 글자로 바꾼다 (긴 변 480px)
@@ -196,7 +249,7 @@ function bindEdit() {
 
 // Ctrl+V: 고른 카드에 사진 넣기, 안 골랐으면 새 항목
 document.addEventListener("paste", async (e) => {
-  if (!st || st.round || editing) return;
+  if (!st || st.round) return;
   const file = [...(e.clipboardData.items || [])].find((i) => i.type.startsWith("image/"));
   if (!file) return;
   e.preventDefault();
@@ -208,13 +261,14 @@ document.addEventListener("paste", async (e) => {
 });
 
 function render() {
-  if (editing) return renderEdit();
   const r = st.round;
   const alive = st.items.filter((i) => st.alive.includes(i.id));
   const n = alive.length;
-  let html = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  let html = `<p class="hint" style="margin:0 0 8px"><a href="/teacher" style="color:var(--sub)">← 내 방 목록</a></p>
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <h1>우리 반 <span>투표</span> 🗳️${!r ? `<div><input id="topic" class="topicin" placeholder="무엇을 정하나요? (눌러서 쓰기)" value="${esc(st.topic || "")}"></div>` : st.topic ? `<div class="topic">${esc(st.topic)}</div>` : ""}</h1>
-    <div class="join">입장: <b>${JOIN}</b> → 번호 입력</div></div>`;
+    <div style="display:flex;gap:14px;align-items:center"><div id="qr" title="크게 보기" style="cursor:pointer">${qrSvg(roomUrl(), 96)}</div>
+      <div class="join">방 번호 <b style="font-size:1.5em">${room}</b><div style="font-size:.7em;color:var(--sub)">${JOIN} → 방 번호 → 내 번호</div></div></div></div>`;
 
   if (n === 1 && !r && st.history.length) {
     const w = alive[0];
@@ -250,7 +304,7 @@ function render() {
         <button class="ghost" id="tres">${showRes ? "결과 숨기기" : "결과 보이기"}</button>
         <button class="ghost" id="twho">${showWho ? "누가 뭘 골랐나 숨기기" : "누가 뭘 골랐나 보기"}</button>
       </div>
-      <div class="nums">${Array.from({ length: st.total + 1 }, (_, i) => i).map((k) => `<span class="${st.votedNums.includes(k) ? "on" : ""}">${k}</span>`).join("")}</div>`;
+      <div class="nums">${Array.from({ length: st.total }, (_, i) => i + 1).map((k) => `<span class="${st.votedNums.includes(k) ? "on" : ""}">${k}</span>`).join("")}</div>`;
     if (showRes) {
       html += (!r.open ? `<p class="sub" style="margin-top:16px">✅ = 남는 항목. 줄을 누르면 남김/뺌을 바꿀 수 있어요${r.proposal.ties.length ? " (동점 있음 — 직접 골라 주세요)" : ""}.</p>` : "") + results(r);
     } else {
@@ -266,8 +320,12 @@ function render() {
   }
   html += `<div class="panel" style="margin-top:32px;opacity:.7"><span>아이들은 표 수를 못 봐요. 결과는 이 화면에만 보여요</span>
     ${!r && st.history.length ? `<button class="ghost" id="tres2">${showRes ? "지난 결과 숨기기" : "지난 결과 보이기"}</button>` : ""}
+    ${!r ? `<label>인원 <input id="total" type="number" min="1" max="40" value="${st.total}" style="width:80px;text-align:center"> 명</label>` : ""}
     <button class="ghost" id="reset">처음부터 다시</button><span class="err">${esc(err)}</span></div>`;
   app.innerHTML = html;
+  document.getElementById("qr").onclick = showBigQr;
+  const tot = document.getElementById("total");
+  if (tot) tot.onchange = async () => { await admin("total", { total: Number(tot.value) }); await load(); };
 
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = async () => { await fn(); await load(); }; };
   on("start", () => admin("start", { mode: document.getElementById("mode").value, picks: Number(document.getElementById("picks").value), keep: Number(document.getElementById("keep").value), }));
@@ -288,8 +346,8 @@ function render() {
 }
 
 first();
-// 설정 칸을 고치는 중에는 새로 그리지 않는다
-setInterval(() => { if (st && st.round && key && !document.activeElement.matches("input,select")) load(); }, 2000);
+// 투표 중에만 2초마다 새로 고침. 설정 칸을 고치는 중이거나 화면이 꺼져 있으면 쉰다
+setInterval(() => { if (st && st.round && key && !document.hidden && !document.activeElement.matches("input,select")) load(); }, 2000);
 </script>
 </body>
 </html>
