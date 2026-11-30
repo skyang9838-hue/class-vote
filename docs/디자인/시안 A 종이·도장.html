@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 A 종이·도장</title>
+<!-- 글꼴: 제목 Black Han Sans, 투표용지 머리 Gowun Batang(명조), 본문 Pretendard -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* ───────── 색 토큰: 크림 종이 · 먹 · 인주 빨강 + 항목 구분용 차분한 색 ───────── */
+:root{
+  --paper:#f7f0e0;      /* 크림 종이 */
+  --paper-2:#efe4cb;    /* 조금 짙은 종이 */
+  --paper-white:#fffdf7;/* 투표용지 흰 종이 */
+  --kraft:#e7d2a5;      /* 봉투 황토 (아이 시작 바탕) */
+  --ink:#2b2622;        /* 먹색 */
+  --ink-2:#5d544b;      /* 옅은 먹 */
+  --ink-3:#9a8f80;      /* 흐린 먹 */
+  --line:#3a332c;       /* 표 선 */
+  --red:#c42a24;        /* 인주 빨강 */
+  --red-soft:#f3d3c9;   /* 인주 번짐 */
+  --wood:#d4a66a;       /* 투표함 나무 */
+  --wood-2:#b9864a;
+  --page:#e9e4da;       /* 시안 페이지 바탕 */
+  --c1:#e06a3b; --c2:#d4982a; --c3:#6e8f47; --c4:#4c7a98; --c5:#c4728e; --c6:#8b6a4a; /* 항목 색 */
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--page);
+  color:var(--ink);
+  font-family:"Pretendard",system-ui,sans-serif;
+  padding:24px 16px 80px;
+}
+button{font-family:inherit;cursor:pointer}
+
+/* ───────── 페이지 머리 (시안 이름 + 한 줄 설명) ───────── */
+.page-head{max-width:1280px;margin:0 auto 28px}
+.page-head h1{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:36px;margin:0 0 6px;letter-spacing:.01em}
+.page-head h1 b{color:var(--red);font-weight:400}
+.page-head p{margin:0;font-size:17px;line-height:1.6;color:var(--ink-2)}
+
+/* ───────── 장면 틀: 1280×720 고정, 화면 폭에 맞춰 scale ───────── */
+.scene{max-width:1280px;margin:0 auto 40px}
+.scene-label{font-size:16px;font-weight:700;color:var(--ink-2);margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.scene-label::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--red)}
+.frame{position:relative;width:100%;height:calc(720px * var(--s,1));overflow:hidden;border-radius:10px;box-shadow:0 2px 0 rgba(0,0,0,.06),0 10px 30px rgba(60,40,20,.12)}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;transform:scale(var(--s,1));overflow:hidden}
+
+/* 종이 질감: SVG 잡음을 아주 옅게 깐다 (외부 그림 아님, 글로 적은 SVG) */
+.paper{
+  background-color:var(--paper);
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.33  0 0 0 0 0.2  0 0 0 0.10 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 60%, rgba(120,90,50,.10) 100%);
+}
+
+/* 기표 도장 SVG 공통 */
+.bok{display:block}
+.bok use{color:var(--red)}
+
+/* 버튼 공통: 인주 빨강 도장 버튼 */
+.btn-red{
+  background:var(--red);color:#fff;border:0;border-radius:14px;
+  box-shadow:0 5px 0 #8e1b16;font-weight:800;
+  transition:transform .08s, box-shadow .08s;
+}
+.btn-red:active{transform:translateY(4px);box-shadow:0 1px 0 #8e1b16}
+.btn-ink{
+  background:var(--paper-white);color:var(--ink);border:3px solid var(--ink);border-radius:14px;
+  box-shadow:0 5px 0 var(--ink);font-weight:800;
+}
+.btn-ink:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+
+/* ═════════ ① 아이 시작 ═════════ */
+.s1{
+  /* 블루킷식 무늬 바탕: 작은 투표용지 + 기표 도장 무늬 반복 */
+  background-color:var(--kraft);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'><g transform='rotate(-14 60 70)' opacity='.55'><rect x='30' y='28' width='60' height='80' rx='3' fill='%23fffaf0' stroke='%23b9a074' stroke-width='2'/><line x1='40' y1='48' x2='80' y2='48' stroke='%23b9a074' stroke-width='3'/><line x1='40' y1='64' x2='80' y2='64' stroke='%23b9a074' stroke-width='3'/><line x1='40' y1='80' x2='80' y2='80' stroke='%23b9a074' stroke-width='3'/><line x1='40' y1='96' x2='66' y2='96' stroke='%23b9a074' stroke-width='3'/></g><g transform='translate(150 150) rotate(18)' opacity='.38' fill='none' stroke='%23c42a24' stroke-width='5' stroke-linecap='round'><circle r='22'/><line x1='-3' y1='-14' x2='-3' y2='15'/><line x1='-1' y1='-1' x2='11' y2='6'/></g><g transform='translate(170 46) rotate(-30)' opacity='.25' fill='none' stroke='%23c42a24' stroke-width='3.5' stroke-linecap='round'><circle r='13'/><line x1='-2' y1='-8' x2='-2' y2='9'/><line x1='-1' y1='0' x2='7' y2='4'/></g><g transform='rotate(10 60 175)' opacity='.45'><rect x='38' y='158' width='44' height='34' rx='3' fill='%23fffaf0' stroke='%23b9a074' stroke-width='2'/><path d='M38 160 L60 176 L82 160' fill='none' stroke='%23b9a074' stroke-width='2'/></g></svg>");
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.s1-title{display:flex;align-items:center;gap:18px;margin-bottom:30px}
+.s1-title h2{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:96px;line-height:1;margin:0;color:var(--ink);text-shadow:0 4px 0 rgba(255,250,235,.9)}
+.s1-title .bok{width:92px;height:92px;transform:rotate(-12deg)}
+.s1-card{
+  background:var(--paper-white);border-radius:22px;padding:34px 40px 30px;
+  box-shadow:0 8px 0 rgba(120,90,50,.25),0 24px 40px rgba(90,60,30,.18);
+  border:2px solid #d9c8a6;position:relative;
+}
+/* 카드 위 투표용지식 머리 줄 */
+.s1-card .head{font-family:"Gowun Batang",serif;font-weight:700;font-size:30px;margin:0 0 18px;display:flex;align-items:baseline;gap:14px}
+.s1-card .head small{font-family:"Pretendard";font-weight:500;font-size:20px;color:var(--ink-2)}
+.s1-row{display:flex;gap:18px;align-items:center}
+.pin{display:flex;gap:14px}
+.pin input{
+  width:96px;height:116px;border:3px solid var(--line);border-radius:12px;background:#fff;
+  font-family:"Black Han Sans",sans-serif;font-size:72px;text-align:center;color:var(--ink);
+  outline:none;padding:0;
+  background-image:linear-gradient(transparent 82%, rgba(196,42,36,.12) 82%);
+}
+.pin input:focus{border-color:var(--red);box-shadow:0 0 0 5px var(--red-soft)}
+.s1-go{width:116px;height:116px;display:grid;place-items:center}
+.s1-go svg{width:58px;height:58px}
+.s1-go.ready{animation:pulse 1s ease-in-out 2}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.s1-teacher{margin-top:30px;font-size:21px;color:var(--ink-2);background:rgba(255,250,238,.85);padding:10px 20px;border-radius:999px}
+.s1-teacher a{color:var(--red);font-weight:800;text-decoration:underline;text-underline-offset:4px}
+
+/* ═════════ ② 선생님 TV 대기실 ═════════ */
+.s2-band{
+  position:absolute;left:0;top:0;width:1280px;height:280px;background:var(--paper-white);
+  display:flex;align-items:center;padding:0 48px;gap:40px;
+  border-bottom:4px solid var(--ink);
+}
+/* 띠 아래 절취선 느낌 */
+.s2-band::after{
+  content:"";position:absolute;left:0;right:0;bottom:-16px;height:8px;
+  background:repeating-linear-gradient(90deg,var(--ink-3) 0 14px,transparent 14px 26px);opacity:.6;
+}
+.qr{width:200px;height:200px;padding:10px;background:#fff;border:3px solid var(--ink);border-radius:10px;flex:none}
+.qr svg{width:100%;height:100%;display:block}
+.s2-how{width:392px;flex:none;font-size:28px;line-height:1.5;color:var(--ink-2)}
+.s2-how b{display:block;font-size:40px;color:var(--ink);font-weight:800;letter-spacing:.01em;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:4px;text-underline-offset:8px;margin:4px 0}
+.s2-code{flex:1;text-align:center}
+.s2-code small{display:block;font-family:"Gowun Batang",serif;font-weight:700;font-size:28px;color:var(--ink-2);margin-bottom:2px}
+.s2-code strong{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:200px;line-height:.95;letter-spacing:.04em;color:var(--ink)}
+.s2-topic{position:absolute;top:320px;left:0;width:1280px;text-align:center}
+.s2-topic span{font-size:24px;font-weight:700;color:var(--red);border:2.5px solid var(--red);border-radius:999px;padding:4px 16px;vertical-align:middle;margin-right:14px}
+.s2-topic h3{display:inline;font-family:"Gowun Batang",serif;font-weight:700;font-size:52px;vertical-align:middle;margin:0}
+.s2-low{position:absolute;top:420px;left:0;width:1280px;height:270px;display:flex;align-items:center;justify-content:center;gap:56px}
+.s2-box{width:250px;height:250px}
+.s2-count{width:380px}
+.s2-count small{display:block;font-size:34px;font-weight:700;color:var(--ink-2)}
+.s2-count strong{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:128px;line-height:1;color:var(--ink)}
+.s2-count strong i{font-style:normal;font-size:64px;color:var(--ink-3)}
+.slips{display:flex;flex-wrap:wrap;gap:5px;width:350px;margin-top:10px}
+.slips b{width:22px;height:14px;border-radius:2px;border:2px solid var(--ink-3)}
+.slips b.on{background:var(--red);border-color:var(--red)}
+.s2-start{width:320px;height:136px;font-size:56px;font-family:"Black Han Sans",sans-serif;font-weight:400;border-radius:20px;box-shadow:0 8px 0 #8e1b16}
+
+/* ═════════ ③ 아이 고르기: 투표용지 ═════════ */
+.ballot{
+  position:absolute;left:56px;top:24px;width:760px;height:672px;
+  background:var(--paper-white);border:2px solid #cdbb98;border-radius:6px;
+  box-shadow:0 3px 0 rgba(120,90,50,.15),0 18px 30px rgba(90,60,30,.16);
+  padding:22px 28px 18px;transition:transform .7s cubic-bezier(.5,0,.7,1),opacity .7s;
+}
+.ballot.sent{transform:translate(620px,40px) scale(.18) rotate(10deg);opacity:0}
+.b-head{text-align:center;border-bottom:3px double var(--line);padding-bottom:14px;margin-bottom:16px}
+.b-head .kind{font-family:"Gowun Batang",serif;font-size:20px;letter-spacing:.5em;color:var(--ink-2)}
+.b-head h3{font-family:"Gowun Batang",serif;font-weight:700;font-size:42px;margin:4px 0 10px;line-height:1.15}
+.b-head .rule{display:inline-flex;gap:10px;align-items:center;font-size:22px;font-weight:700}
+.b-head .rule em{font-style:normal;background:var(--ink);color:var(--paper-white);border-radius:6px;padding:2px 10px}
+.b-head .rule u{text-decoration:none;color:var(--red);border-bottom:3px solid var(--red)}
+.b-table{width:704px;border:3px solid var(--line);border-collapse:collapse}
+.b-row{display:grid;grid-template-columns:96px 448px 160px;height:72px;border-bottom:2px solid var(--line)}
+.b-row:last-child{border-bottom:0}
+.b-no{display:grid;place-items:center;border-right:2px solid var(--line)}
+.b-no span{width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-family:"Black Han Sans",sans-serif;font-size:30px;line-height:1}
+.b-name{display:flex;align-items:center;gap:14px;padding-left:22px;border-right:2px solid var(--line);font-size:34px;font-weight:800}
+.b-name .emo{font-size:40px;line-height:1;width:48px;text-align:center}
+.b-mark{position:relative;border:0;background:transparent;padding:0;display:grid;place-items:center}
+.b-mark:hover{background:rgba(196,42,36,.05)}
+.b-mark:focus-visible{outline:4px solid var(--red-soft);outline-offset:-4px}
+.b-mark .bok{width:66px;height:66px;transform:rotate(var(--r,0deg))}
+.b-mark .bok.slam{animation:slam .38s cubic-bezier(.2,.9,.3,1.2)}
+/* 도장 '쾅': 크게 들어와서 살짝 줄었다가 제자리 */
+@keyframes slam{
+  0%{transform:rotate(var(--r,0deg)) scale(1.9);opacity:0}
+  55%{transform:rotate(var(--r,0deg)) scale(.88);opacity:1}
+  78%{transform:rotate(var(--r,0deg)) scale(1.06)}
+  100%{transform:rotate(var(--r,0deg)) scale(1)}
+}
+/* 찍는 순간 인주가 번지는 옅은 동그라미 */
+.b-mark .halo{position:absolute;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(196,42,36,.28),rgba(196,42,36,0) 70%);animation:halo .5s ease-out forwards;pointer-events:none}
+@keyframes halo{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
+.b-row.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.b-foot{margin-top:14px;text-align:center;font-size:19px;color:var(--ink-2)}
+.b-foot b{color:var(--red)}
+
+.s3-side{position:absolute;left:856px;top:0;width:380px;height:720px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.s3-box{width:210px;height:210px;margin-bottom:14px}
+.s3-count{font-size:34px;font-weight:800;margin:0 0 12px}
+.s3-count b{color:var(--red);font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:44px}
+.s3-dots{display:flex;gap:16px;margin-bottom:24px}
+.s3-dots i{width:60px;height:60px;border-radius:50%;border:3px dashed var(--ink-3);display:grid;place-items:center}
+.s3-dots i .bok{width:52px;height:52px}
+.s3-send{width:340px;height:88px;font-size:32px}
+.s3-send:disabled{background:var(--paper-2);color:var(--ink-3);box-shadow:0 5px 0 #d6c7a6;cursor:not-allowed;border:2px dashed #c7b48c}
+.s3-tip{margin-top:16px;font-size:20px;color:var(--ink-2);min-height:30px}
+.s3-tip.warn{color:var(--red);font-weight:800}
+.s3-done{position:absolute;left:56px;top:24px;width:760px;height:672px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.s3-done.show{display:flex}
+.s3-done h4{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:64px;margin:0 0 10px}
+.s3-done p{font-size:26px;color:var(--ink-2);margin:0 0 28px;line-height:1.5}
+.s3-done button{font-size:24px;padding:14px 28px}
+
+/* ═════════ ④ TV 개표방송 ═════════ */
+.s4-head{position:absolute;left:40px;top:28px;width:1200px;height:130px;display:flex;align-items:flex-end;justify-content:space-between}
+.s4-head h2{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:80px;line-height:1;margin:0}
+.s4-head .sub{font-size:26px;font-weight:700;color:var(--ink-2);margin-top:10px}
+.s4-rate{display:flex;align-items:flex-end;gap:16px;border:4px solid var(--ink);border-radius:14px;background:var(--paper-white);padding:6px 24px 4px}
+.s4-rate small{font-family:"Gowun Batang",serif;font-weight:700;font-size:32px;padding-bottom:16px}
+.s4-rate strong{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:96px;line-height:1;width:250px;text-align:right;color:var(--red)}
+/* 개표율 띠: 자 눈금 위로 먹이 차오름 */
+.s4-tape{position:absolute;left:40px;top:172px;width:1200px;height:16px;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(43,38,34,.25) calc(10% - 2px) 10%)}
+.s4-tape i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s linear}
+.s4-rows{position:absolute;left:40px;top:208px;width:840px;height:444px}
+.s4-row{position:absolute;left:0;width:840px;height:64px;display:flex;align-items:center;gap:12px;transition:top .5s cubic-bezier(.4,0,.2,1),opacity .4s;background:rgba(255,253,247,.7);border:2px solid rgba(43,38,34,.18);border-radius:10px;padding:0 12px 0 8px}
+.s4-row .no{width:46px;height:46px;flex:none;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-family:"Black Han Sans",sans-serif;font-size:28px;line-height:1;background:var(--paper-white)}
+.s4-row .nm{width:240px;flex:none;display:flex;align-items:center;gap:10px;font-size:36px;font-weight:800;white-space:nowrap}
+.s4-row .nm span{font-size:38px;width:44px;text-align:center}
+.s4-row .track{flex:1;height:40px;position:relative}
+/* 굵은 막대: 색 위에 크레용 결 빗금 */
+.s4-row .bar{position:absolute;left:0;top:0;height:100%;width:0;border-radius:6px;transition:width .25s ease-out;
+  background-image:repeating-linear-gradient(115deg,rgba(255,255,255,.18) 0 6px,rgba(255,255,255,0) 6px 13px);
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.12)}
+.s4-row .vt{width:96px;flex:none;text-align:right;font-family:"Black Han Sans",sans-serif;font-size:50px;line-height:1}
+.s4-row .vt small{font-size:24px;margin-left:2px;color:var(--ink-2)}
+.s4-row.dim{opacity:.5}
+.s4-row.win{border-color:var(--red);background:#fff;box-shadow:0 0 0 3px var(--red-soft)}
+.s4-row .mini{position:absolute;right:120px;top:4px;width:56px;height:56px;opacity:0}
+.s4-row.win .mini{animation:miniSlam .4s .25s cubic-bezier(.2,.9,.3,1.2) forwards}
+@keyframes miniSlam{0%{opacity:0;transform:scale(1.8) rotate(-20deg)}100%{opacity:1;transform:scale(1) rotate(-12deg)}}
+
+.s4-card{position:absolute;left:910px;top:208px;width:330px;height:444px;background:var(--paper-white);border:3px solid var(--ink);border-radius:18px;text-align:center;padding:22px 16px}
+.s4-card .tag{display:inline-block;font-family:"Gowun Batang",serif;font-weight:700;font-size:32px;border-bottom:4px solid var(--red);padding:0 6px 2px}
+.s4-card .emo{font-size:132px;line-height:1;margin:22px 0 10px;transition:transform .3s}
+.s4-card .emo.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.15)}}
+.s4-card .nm{font-family:"Black Han Sans",sans-serif;font-size:64px;line-height:1.1}
+.s4-card .vt{font-family:"Black Han Sans",sans-serif;font-size:52px;color:var(--red);margin-top:8px;line-height:1}
+.s4-card .vt small{font-size:26px;color:var(--ink-2)}
+/* '당선 확정' 도장: 기울어져 쾅 */
+.elected{
+  position:absolute;left:24px;top:150px;width:282px;height:120px;
+  border:7px double var(--red);border-radius:16px;color:var(--red);
+  display:grid;place-items:center;font-family:"Black Han Sans",sans-serif;font-size:66px;line-height:1;
+  background:rgba(255,253,247,.25);mix-blend-mode:multiply;
+  transform:rotate(-13deg) scale(2.4);opacity:0;pointer-events:none;filter:url(#ink);
+}
+.elected.on{animation:bigSlam .5s cubic-bezier(.2,.9,.3,1.15) forwards}
+@keyframes bigSlam{
+  0%{transform:rotate(-13deg) scale(2.4);opacity:0}
+  60%{transform:rotate(-13deg) scale(.9);opacity:.95}
+  80%{transform:rotate(-13deg) scale(1.04)}
+  100%{transform:rotate(-13deg) scale(1);opacity:.92}
+}
+.s4-card.shake{animation:cardShake .3s .3s}
+@keyframes cardShake{25%{transform:translate(-4px,3px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
+.s4-foot{position:absolute;left:40px;top:668px;width:1200px;display:flex;align-items:center;justify-content:space-between}
+.s4-replay{font-size:22px;padding:8px 22px;border-radius:12px}
+.s4-foot p{margin:0;font-size:20px;color:var(--ink-2)}
+
+/* ═════════ ⑤ 선생님 진행 ═════════ */
+.s5-head{position:absolute;left:40px;top:28px;width:1200px;height:70px;display:flex;align-items:center;justify-content:space-between}
+.s5-head .t{display:flex;align-items:center;gap:16px}
+.s5-head .t span{font-size:20px;font-weight:700;color:var(--paper-white);background:var(--ink);border-radius:8px;padding:5px 12px}
+.s5-head h2{font-family:"Gowun Batang",serif;font-weight:700;font-size:40px;margin:0}
+.s5-head .room{font-size:22px;font-weight:700;color:var(--ink-2)}
+.s5-head .room b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:34px;color:var(--ink);margin-left:6px;vertical-align:-3px}
+.panel{position:absolute;background:var(--paper-white);border:2.5px solid var(--line);border-radius:14px;padding:22px 26px}
+.s5-left{left:40px;top:116px;width:560px;height:574px}
+.s5-right{left:630px;top:116px;width:610px;height:574px}
+.p-label{font-size:18px;font-weight:800;color:var(--ink-3);letter-spacing:.06em;margin:0 0 6px}
+.s5-round{font-family:"Black Han Sans",sans-serif;font-size:44px;line-height:1.1;margin:0 0 14px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);border:2.5px solid var(--line);border-radius:8px;overflow:hidden}
+.modes div{height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:800;border-right:2px solid var(--line);position:relative;color:var(--ink-2)}
+.modes div:last-child{border-right:0}
+.modes div small{font-size:15px;font-weight:500;color:var(--ink-3);margin-top:2px}
+.modes div.on{color:var(--ink);background:#fff6f2}
+.modes div.on .bok{position:absolute;right:6px;top:4px;width:38px;height:38px;transform:rotate(-14deg)}
+.s5-desc{font-size:18px;color:var(--ink-2);margin:10px 0 0}
+.hr{height:0;border-top:2px dashed #d3c4a5;margin:18px 0}
+.howmany{display:flex;align-items:center;justify-content:space-between}
+.howmany .k{font-size:24px;font-weight:800}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:52px;height:52px;border-radius:12px;font-size:30px;line-height:1;padding:0;font-weight:800}
+.stepper b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:44px;min-width:86px;text-align:center}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.chips span{height:52px;border:2px solid #d3c4a5;border-radius:10px;display:flex;align-items:center;gap:8px;padding-left:12px;font-size:20px;font-weight:700;background:var(--paper)}
+.chips span i{font-style:normal;font-size:24px}
+.chips span em{font-style:normal;font-family:"Black Han Sans",sans-serif;font-size:18px;color:var(--ink-3);width:14px}
+.s5-boxhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.s5-boxhead h3{font-family:"Gowun Batang",serif;font-weight:700;font-size:34px;margin:0}
+.s5-boxhead p{margin:0;font-size:22px;font-weight:700;color:var(--ink-2)}
+.s5-boxhead p b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:40px;color:var(--red);vertical-align:-3px}
+.grid25{display:grid;grid-template-columns:repeat(5,100px);grid-auto-rows:56px;gap:10px 12px;justify-content:center}
+.grid25 div{border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 14px;font-family:"Black Han Sans",sans-serif;font-size:24px}
+.grid25 .in{background:var(--paper);border:2px solid var(--line);color:var(--ink);box-shadow:2px 2px 0 rgba(43,38,34,.15)}
+.grid25 .in .bok{width:30px;height:30px}
+.grid25 .out{border:2px dashed #c9b997;color:#c0b395}
+.legend{display:flex;gap:20px;justify-content:center;font-size:16px;color:var(--ink-2);margin:12px 0 14px}
+.legend i{display:inline-block;width:18px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.s5-btns{display:flex;gap:16px}
+.s5-btns button{height:68px;font-size:26px;border-radius:14px}
+.s5-btns .btn-ink{width:180px}
+.s5-btns .btn-red{flex:1}
+.s5-note{position:absolute;left:40px;bottom:4px;font-size:15px;color:var(--ink-3)}
+
+@media (max-width:600px){
+  .page-head h1{font-size:28px}
+  .page-head p{font-size:15px}
+}
+</style>
+</head>
+<body>
+
+<!-- 숨긴 SVG 정의: 기표 도장 무늬(卜)와 인주 번짐 필터. display:none이면 필터가 안 먹어서 크기 0으로 숨긴다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 인주 번짐: 테두리를 살짝 흔들고, 군데군데 잉크가 덜 묻은 자국 -->
+    <filter id="ink" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="2" result="wob"/>
+      <feDisplacementMap in="SourceGraphic" in2="wob" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="moved"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="mask"/>
+      <feComposite in="moved" in2="mask" operator="in" result="speck"/>
+      <feGaussianBlur in="speck" stdDeviation="0.3"/>
+    </filter>
+    <!-- 실제 한국 기표 도장: 동그라미 안에 '卜' -->
+    <symbol id="bok" viewBox="0 0 100 100">
+      <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round">
+        <circle cx="50" cy="50" r="40" stroke-width="8.5"/>
+        <line x1="45" y1="24" x2="45" y2="77" stroke-width="8.5"/>
+        <line x1="47" y1="46" x2="67" y2="57" stroke-width="8"/>
+      </g>
+    </symbol>
+    <!-- 투표함: 나무 상자 + 투입구 + 꽂힌 투표용지 -->
+    <symbol id="ballotbox" viewBox="0 0 240 240">
+      <!-- 그림자 -->
+      <ellipse cx="120" cy="222" rx="96" ry="9" fill="rgba(60,40,20,.15)"/>
+      <!-- 윗면 -->
+      <polygon points="36,78 204,78 186,52 54,52" fill="#e9cb94" stroke="#2b2622" stroke-width="4" stroke-linejoin="round"/>
+      <!-- 꽂히는 투표용지 -->
+      <g transform="rotate(-6 120 40)">
+        <rect x="100" y="10" width="42" height="56" rx="2" fill="#fffdf7" stroke="#2b2622" stroke-width="3"/>
+        <line x1="108" y1="22" x2="134" y2="22" stroke="#b9a98c" stroke-width="3"/>
+        <line x1="108" y1="32" x2="126" y2="32" stroke="#b9a98c" stroke-width="3"/>
+        <g transform="translate(126 44)" fill="none" stroke="#c42a24" stroke-width="3" stroke-linecap="round"><circle r="8"/><line x1="-1" y1="-5" x2="-1" y2="6"/><line x1="0" y1="0" x2="4" y2="2.5"/></g>
+      </g>
+      <!-- 투입구 -->
+      <rect x="84" y="60" width="72" height="9" rx="4.5" fill="#2b2622"/>
+      <!-- 앞면 나무 -->
+      <rect x="36" y="78" width="168" height="138" fill="#d4a66a" stroke="#2b2622" stroke-width="4" stroke-linejoin="round"/>
+      <!-- 나뭇결 -->
+      <path d="M44 96 C80 92 110 100 196 94 M44 186 C90 180 140 192 196 184 M44 204 C70 200 120 208 196 202" fill="none" stroke="#b9864a" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- 흰 이름표 -->
+      <rect x="66" y="112" width="108" height="56" rx="6" fill="#fffdf7" stroke="#2b2622" stroke-width="3"/>
+      <text x="120" y="150" text-anchor="middle" font-family="Gowun Batang, serif" font-weight="700" font-size="28" fill="#2b2622">투표함</text>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="page-head">
+  <h1>시안 A — <b>종이·도장</b></h1>
+  <p>크림색 종이 위에 칸 나뉜 투표용지와 붉은 기표 도장. 아이 화면도 TV 개표방송도 같은 종이 결 위에서, 따뜻한 손맛으로 그렸다.</p>
+</header>
+
+<!-- ═════════ ① 아이 시작 ═════════ -->
+<section class="scene">
+  <p class="scene-label">① 아이 시작 — 노트북</p>
+  <div class="frame"><div class="stage s1">
+    <div class="s1-title">
+      <h2>우리 반 투표</h2>
+      <svg class="bok"><use href="#bok"/></svg>
+    </div>
+    <div class="s1-card">
+      <p class="head">방 번호 <small>선생님이 알려 준 숫자 4개</small></p>
+      <div class="s1-row">
+        <div class="pin" id="pin">
+          <input inputmode="numeric" maxlength="1" value="4" aria-label="첫째 자리">
+          <input inputmode="numeric" maxlength="1" value="8" aria-label="둘째 자리">
+          <input inputmode="numeric" maxlength="1" aria-label="셋째 자리">
+          <input inputmode="numeric" maxlength="1" aria-label="넷째 자리">
+        </div>
+        <button class="btn-red s1-go" id="pinGo" aria-label="들어가기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="s1-teacher">선생님이세요? <a href="#" onclick="return false">투표방 만들기</a></p>
+  </div></div>
+</section>
+
+<!-- ═════════ ② 선생님 TV 대기실 ═════════ -->
+<section class="scene">
+  <p class="scene-label">② 선생님 대기실 — 교실 TV</p>
+  <div class="frame"><div class="stage s2 paper">
+    <div class="s2-band">
+      <div class="qr" id="qr" aria-label="QR 자리"></div>
+      <div class="s2-how">
+        휴대폰·노트북으로
+        <b>is.gd/vote63</b>
+        들어가서 방 번호를 넣어요
+      </div>
+      <div class="s2-code">
+        <small>방 번호</small>
+        <strong>4827</strong>
+      </div>
+    </div>
+    <div class="s2-topic"><span>오늘 주제</span><h3>학급 파티 간식 고르기</h3></div>
+    <div class="s2-low">
+      <svg class="s2-box"><use href="#ballotbox"/></svg>
+      <div class="s2-count">
+        <small>들어온 사람</small>
+        <strong>18 <i>/ 25</i></strong>
+        <div class="slips" id="slips"></div>
+      </div>
+      <button class="btn-red s2-start">투표 시작</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- ═════════ ③ 아이 고르기 ═════════ -->
+<section class="scene">
+  <p class="scene-label">③ 아이 고르기 — 노트북 (기표란을 눌러 보세요)</p>
+  <div class="frame"><div class="stage s3 paper">
+    <div class="ballot" id="ballot">
+      <div class="b-head">
+        <div class="kind">투 표 용 지</div>
+        <h3>학급 파티 간식 고르기</h3>
+        <div class="rule"><em>1라운드</em> 마음에 드는 것 <u>2개</u>에 도장을 찍어요</div>
+      </div>
+      <div class="b-table" id="bTable"></div>
+      <p class="b-foot">오른쪽 <b>빈칸</b>을 누르면 도장이 찍혀요</p>
+    </div>
+    <div class="s3-done" id="s3Done">
+      <h4>투표 끝!</h4>
+      <p>내 투표용지가 투표함에 들어갔어요.<br>선생님이 결과를 보여 줄 때까지 기다려요.</p>
+      <button class="btn-ink" id="s3Again">다시 해 보기</button>
+    </div>
+    <div class="s3-side">
+      <svg class="s3-box"><use href="#ballotbox"/></svg>
+      <p class="s3-count"><b id="s3N">1</b> / 2개 찍었어요</p>
+      <div class="s3-dots" id="s3Dots"><i></i><i></i></div>
+      <button class="btn-red s3-send" id="s3Send" disabled>투표함에 넣기</button>
+      <p class="s3-tip" id="s3Tip">칸을 한 번 더 누르면 지워져요</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- ═════════ ④ TV 개표방송 ═════════ -->
+<section class="scene">
+  <p class="scene-label">④ 개표방송 — 교실 TV (화면에 보이면 한 번 자동 재생)</p>
+  <div class="frame" id="s4Frame"><div class="stage s4 paper">
+    <div class="s4-head">
+      <div>
+        <h2>개표 현황</h2>
+        <div class="sub">학급 파티 간식 고르기 · 25명</div>
+      </div>
+      <div class="s4-rate"><small>개표율</small><strong id="s4Rate">0%</strong></div>
+    </div>
+    <div class="s4-tape"><i id="s4Tape"></i></div>
+    <div class="s4-rows" id="s4Rows"></div>
+    <div class="s4-card" id="s4Card">
+      <div class="tag" id="s4Tag">현재 1위</div>
+      <div class="emo" id="s4Emo">🗳️</div>
+      <div class="nm" id="s4Nm">개표 전</div>
+      <div class="vt" id="s4Vt">0<small>표</small></div>
+      <div class="elected" id="s4Stamp">당선 확정</div>
+    </div>
+    <div class="s4-foot">
+      <button class="btn-ink s4-replay" id="s4Replay">↻ 다시 보기</button>
+      <p>표는 한 장씩 펼쳐서 셉니다</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- ═════════ ⑤ 선생님 진행 ═════════ -->
+<section class="scene">
+  <p class="scene-label">⑤ 선생님 진행판 — 노트북</p>
+  <div class="frame"><div class="stage s5 paper">
+    <div class="s5-head">
+      <div class="t"><span>진행판</span><h2>학급 파티 간식 고르기</h2></div>
+      <div class="room">방 번호<b>4827</b> · 25명</div>
+    </div>
+
+    <div class="panel s5-left">
+      <p class="p-label">지금 라운드</p>
+      <p class="s5-round">1라운드</p>
+      <div class="modes">
+        <div class="on">선택 고르기<small>좋은 것에 표</small><svg class="bok"><use href="#bok"/></svg></div>
+        <div>제외 고르기<small>뺄 것에 표</small></div>
+        <div>양자택일<small>둘 중 하나</small></div>
+      </div>
+      <p class="s5-desc">표를 많이 받은 것이 다음 라운드로 올라가요.</p>
+      <div class="hr"></div>
+      <div class="howmany">
+        <span class="k">한 사람이 고르는 개수</span>
+        <div class="stepper">
+          <button class="btn-ink" id="s5Minus" aria-label="하나 줄이기">−</button>
+          <b id="s5N">2개</b>
+          <button class="btn-ink" id="s5Plus" aria-label="하나 늘리기">+</button>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <p class="p-label">후보 6개</p>
+      <div class="chips" id="s5Chips"></div>
+    </div>
+
+    <div class="panel s5-right">
+      <div class="s5-boxhead">
+        <h3>투표함</h3>
+        <p><b>18</b> / 25명 냈어요</p>
+      </div>
+      <div class="grid25" id="grid25"></div>
+      <div class="legend"><span><i style="background:var(--paper);border:2px solid var(--line)"></i>냈어요</span><span><i style="border:2px dashed #c9b997"></i>아직이에요</span></div>
+      <div class="s5-btns">
+        <button class="btn-ink">마감</button>
+        <button class="btn-red">결과 TV에 띄우기</button>
+      </div>
+    </div>
+    <p class="s5-note">표 수는 선생님 화면과 TV에서만 보여요. 아이 화면에는 나오지 않아요.</p>
+  </div></div>
+</section>
+
+<script>
+// ───────── 견본 내용 (두 시안 공통) ─────────
+const ITEMS = [
+  { n: '떡볶이', e: '🍢', c: 'var(--c1)' },
+  { n: '치킨', e: '🍗', c: 'var(--c2)' },
+  { n: '피자', e: '🍕', c: 'var(--c3)' },
+  { n: '핫도그', e: '🌭', c: 'var(--c4)' },
+  { n: '아이스크림', e: '🍦', c: 'var(--c5)' },
+  { n: '컵라면', e: '🍜', c: 'var(--c6)' }
+];
+const BOK = '<svg class="bok" viewBox="0 0 100 100"><use href="#bok"/></svg>';
+
+// ───────── 장면 틀 크기 맞추기: 틀 폭 ÷ 1280 ─────────
+function fitFrames() {
+  document.querySelectorAll('.frame').forEach(function (f) {
+    const s = Math.min(1, f.parentElement.clientWidth / 1280);
+    f.style.setProperty('--s', s);
+  });
+}
+window.addEventListener('resize', fitFrames);
+fitFrames();
+
+// ───────── ① 방 번호 칸: 숫자 하나 넣으면 다음 칸으로 ─────────
+(function () {
+  const inputs = Array.from(document.querySelectorAll('#pin input'));
+  const go = document.getElementById('pinGo');
+  inputs.forEach(function (inp, i) {
+    inp.addEventListener('input', function () {
+      inp.value = inp.value.replace(/[^0-9]/g, '').slice(-1);
+      if (inp.value && inputs[i + 1]) inputs[i + 1].focus();
+      const full = inputs.every(function (x) { return x.value; });
+      go.classList.toggle('ready', full);
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Backspace' && !inp.value && inputs[i - 1]) inputs[i - 1].focus();
+    });
+  });
+})();
+
+// ───────── ② QR 자리: 고정 무늬로 그린 네모 (진짜 QR 아님) ─────────
+(function () {
+  const N = 25, cell = 4;
+  let seed = 4827;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  function inFinder(x, y) {
+    const zones = [[0, 0], [N - 7, 0], [0, N - 7]];
+    return zones.some(function (z) { return x >= z[0] - 1 && x <= z[0] + 7 && y >= z[1] - 1 && y <= z[1] + 7; });
+  }
+  let rects = '';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (!inFinder(x, y) && rnd() > 0.52) rects += '<rect x="' + x * cell + '" y="' + y * cell + '" width="' + cell + '" height="' + cell + '"/>';
+  }
+  [[0, 0], [N - 7, 0], [0, N - 7]].forEach(function (z) {
+    const X = z[0] * cell, Y = z[1] * cell;
+    rects += '<rect x="' + X + '" y="' + Y + '" width="28" height="28"/>' +
+             '<rect x="' + (X + 4) + '" y="' + (Y + 4) + '" width="20" height="20" fill="#fff"/>' +
+             '<rect x="' + (X + 8) + '" y="' + (Y + 8) + '" width="12" height="12"/>';
+  });
+  document.getElementById('qr').innerHTML =
+    '<svg viewBox="0 0 100 100" shape-rendering="crispEdges" fill="#2b2622">' + rects + '</svg>';
+
+  // 들어온 사람 칸 25개 중 18개 색칠
+  let s = '';
+  for (let i = 0; i < 25; i++) s += '<b class="' + (i < 18 ? 'on' : '') + '"></b>';
+  document.getElementById('slips').innerHTML = s;
+})();
+
+// ───────── ③ 투표용지: 기표란 누르면 도장 쾅 (최대 2개) ─────────
+(function () {
+  const MAX = 2;
+  const table = document.getElementById('bTable');
+  const picked = new Map(); // 항목 번호 → 도장 기울기
+  picked.set(0, -8);        // 견본: ① 떡볶이 하나 찍힌 상태
+
+  table.innerHTML = ITEMS.map(function (it, i) {
+    return '<div class="b-row" data-i="' + i + '">' +
+      '<div class="b-no"><span>' + (i + 1) + '</span></div>' +
+      '<div class="b-name"><span class="emo">' + it.e + '</span>' + it.n + '</div>' +
+      '<button class="b-mark" aria-label="' + it.n + '에 도장 찍기"></button>' +
+      '</div>';
+  }).join('');
+
+  const nEl = document.getElementById('s3N');
+  const dots = document.getElementById('s3Dots').children;
+  const send = document.getElementById('s3Send');
+  const tip = document.getElementById('s3Tip');
+
+  function paint(i, animate) {
+    const mark = table.children[i].querySelector('.b-mark');
+    mark.innerHTML = '';
+    if (!picked.has(i)) return;
+    mark.insertAdjacentHTML('beforeend', BOK);
+    const st = mark.querySelector('.bok');
+    st.style.setProperty('--r', picked.get(i) + 'deg');
+    if (animate) {
+      st.classList.add('slam');
+      mark.insertAdjacentHTML('afterbegin', '<span class="halo"></span>');
+    }
+  }
+  function refresh() {
+    const n = picked.size;
+    nEl.textContent = n;
+    for (let k = 0; k < dots.length; k++) dots[k].innerHTML = k < n ? BOK : '';
+    send.disabled = n !== MAX;
+    if (!tip.classList.contains('warn')) {
+      tip.textContent = n === MAX ? '다 찍었어요! 투표함에 넣어요' : '칸을 한 번 더 누르면 지워져요';
+    }
+  }
+
+  table.addEventListener('click', function (e) {
+    const btn = e.target.closest('.b-mark');
+    if (!btn) return;
+    const row = btn.parentElement;
+    const i = Number(row.dataset.i);
+    if (picked.has(i)) {
+      picked.delete(i);
+      paint(i, false);
+    } else if (picked.size >= MAX) {
+      // 이미 2개: 줄을 흔들어 알려 줌
+      row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
+      tip.textContent = '2개까지만 찍을 수 있어요';
+      tip.classList.add('warn');
+      setTimeout(function () { tip.classList.remove('warn'); refresh(); }, 1400);
+      return;
+    } else {
+      picked.set(i, Math.round(Math.random() * 30 - 15));
+      paint(i, true);
+    }
+    refresh();
+  });
+
+  const ballot = document.getElementById('ballot');
+  const done = document.getElementById('s3Done');
+  send.addEventListener('click', function () {
+    if (send.disabled) return;
+    ballot.classList.add('sent');
+    send.disabled = true;
+    setTimeout(function () { done.classList.add('show'); tip.textContent = '투표함에 쏙!'; }, 700);
+  });
+  document.getElementById('s3Again').addEventListener('click', function () {
+    picked.clear(); picked.set(0, -8);
+    for (let i = 0; i < ITEMS.length; i++) paint(i, false);
+    done.classList.remove('show');
+    ballot.classList.remove('sent');
+    refresh();
+  });
+
+  for (let i = 0; i < ITEMS.length; i++) paint(i, false);
+  refresh();
+})();
+
+// ───────── ④ 개표방송: 한 장씩 세며 막대가 차오름, 치킨이 앞서다 떡볶이가 역전 ─────────
+(function () {
+  // 표를 펼치는 순서 (0=떡볶이 1=치킨 2=피자 3=핫도그 4=아이스크림 5=컵라면)
+  // 최종: 떡볶이 9 · 치킨 8 · 피자 4 · 핫도그 2 · 아이스크림 1 · 컵라면 1 (합 25)
+  const ORDER = [1, 1, 0, 1, 2, 1, 0, 1, 3, 1, 0, 2, 4, 0, 1, 2, 0, 0, 0, 0, 5, 1, 2, 3, 0];
+  const TOTAL = ORDER.length;
+  const ROW_H = 64, GAP = 12, SCALE_MAX = 10; // 막대 끝 = 10표
+  const STEP_MS = 280;
+
+  const rowsEl = document.getElementById('s4Rows');
+  rowsEl.innerHTML = ITEMS.map(function (it, i) {
+    return '<div class="s4-row" data-i="' + i + '">' +
+      '<div class="no">' + (i + 1) + '</div>' +
+      '<div class="nm"><span>' + it.e + '</span>' + it.n + '</div>' +
+      '<div class="track"><div class="bar" style="background-color:' + it.c + '"></div></div>' +
+      '<div class="vt">0<small>표</small></div>' +
+      '<svg class="mini bok" viewBox="0 0 100 100"><use href="#bok"/></svg>' +
+      '</div>';
+  }).join('');
+  const rows = Array.from(rowsEl.children);
+  const rateEl = document.getElementById('s4Rate');
+  const tape = document.getElementById('s4Tape');
+  const card = document.getElementById('s4Card');
+  const tag = document.getElementById('s4Tag');
+  const emo = document.getElementById('s4Emo');
+  const nm = document.getElementById('s4Nm');
+  const vt = document.getElementById('s4Vt');
+  const stamp = document.getElementById('s4Stamp');
+
+  let votes, rank, timer = null, leader = -1;
+
+  function layout() {
+    // 표 많은 순, 같으면 이전 순위 유지 (엎치락뒤치락이 깜빡이지 않게)
+    const prev = rank.slice();
+    rank = ITEMS.map(function (_, i) { return i; }).sort(function (a, b) {
+      return (votes[b] - votes[a]) || (prev.indexOf(a) - prev.indexOf(b));
+    });
+    rank.forEach(function (itemIdx, pos) { rows[itemIdx].style.top = pos * (ROW_H + GAP) + 'px'; });
+  }
+  function draw(counted) {
+    rows.forEach(function (r, i) {
+      r.querySelector('.bar').style.width = (votes[i] / SCALE_MAX * 100) + '%';
+      r.querySelector('.vt').innerHTML = votes[i] + '<small>표</small>';
+    });
+    const pct = Math.round(counted / TOTAL * 100);
+    rateEl.textContent = pct + '%';
+    tape.style.width = pct + '%';
+    layout();
+    const top = rank[0];
+    if (votes[top] > 0) {
+      if (top !== leader) {
+        leader = top;
+        emo.textContent = ITEMS[top].e;
+        nm.textContent = ITEMS[top].n;
+        emo.classList.remove('pop'); void emo.offsetWidth; emo.classList.add('pop');
+      }
+      vt.innerHTML = votes[top] + '<small>표</small>';
+    }
+  }
+  function reset() {
+    clearInterval(timer);
+    votes = ITEMS.map(function () { return 0; });
+    rank = ITEMS.map(function (_, i) { return i; });
+    leader = -1;
+    rows.forEach(function (r) { r.classList.remove('dim', 'win'); });
+    stamp.classList.remove('on');
+    card.classList.remove('shake');
+    tag.textContent = '현재 1위';
+    emo.textContent = '🗳️'; nm.textContent = '개표 전'; vt.innerHTML = '0<small>표</small>';
+    draw(0);
+  }
+  function finish() {
+    const win = rank[0];
+    tag.textContent = '1위';
+    rows.forEach(function (r, i) { r.classList.toggle('dim', i !== win); r.classList.toggle('win', i === win); });
+    setTimeout(function () {
+      stamp.classList.add('on');
+      card.classList.add('shake');
+    }, 450);
+  }
+  function play() {
+    reset();
+    let k = 0;
+    setTimeout(function () {
+      timer = setInterval(function () {
+        votes[ORDER[k]]++;
+        k++;
+        draw(k);
+        if (k >= TOTAL) { clearInterval(timer); setTimeout(finish, 500); }
+      }, STEP_MS);
+    }, 400);
+  }
+
+  reset();
+  document.getElementById('s4Replay').addEventListener('click', play);
+
+  // 화면에 보일 때 한 번만 자동 재생
+  const frame = document.getElementById('s4Frame');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { play(); io.disconnect(); }
+    }, { threshold: 0.5 });
+    io.observe(frame);
+  } else {
+    play();
+  }
+})();
+
+// ───────── ⑤ 진행판: 후보 칩, 투표함 25칸, 고르는 개수 ─────────
+(function () {
+  document.getElementById('s5Chips').innerHTML = ITEMS.map(function (it, i) {
+    return '<span><em>' + (i + 1) + '</em><i>' + it.e + '</i>' + it.n + '</span>';
+  }).join('');
+
+  const notYet = [3, 7, 12, 16, 20, 23, 25]; // 아직 안 낸 번호 7명 → 18명 냄
+  let g = '';
+  for (let n = 1; n <= 25; n++) {
+    const inBox = notYet.indexOf(n) < 0;
+    g += '<div class="' + (inBox ? 'in' : 'out') + '">' + n + (inBox ? BOK : '') + '</div>';
+  }
+  document.getElementById('grid25').innerHTML = g;
+
+  let count = 2;
+  const out = document.getElementById('s5N');
+  document.getElementById('s5Minus').addEventListener('click', function () { count = Math.max(1, count - 1); out.textContent = count + '개'; });
+  document.getElementById('s5Plus').addEventListener('click', function () { count = Math.min(5, count + 1); out.textContent = count + '개'; });
+})();
+</script>
+</body>
+</html>

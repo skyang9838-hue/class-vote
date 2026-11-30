@@ -1,25 +1,28 @@
-:root { --bg:#14161c; --card:#20232c; --line:#2f333e; --fg:#f5f5f2; --sub:#a9adb8; --acc:#ffd23f; --bad:#ff6b6b; --good:#4fd1c5; }
+/* 밝은 결 (12/1, 시안 B를 덜 정신없게): 연한 파랑 바탕 + 아주 옅은 ①✓ 무늬, 흰 카드, 파랑 하나. 빨강은 도장·당선에만 */
+:root { --bg:#eef3fc; --card:#ffffff; --line:#d6dff0; --fg:#13213f; --sub:#5d6b85; --acc:#1f56d6; --acc2:#e8efff; --bad:#e2302a; --good:#1f56d6; --stamp:#d7261e; }
 * { box-sizing:border-box; margin:0; padding:0; }
-body { background:var(--bg); color:var(--fg); font-family:"Noto Sans KR", system-ui, sans-serif; min-height:100vh; }
+body { background:var(--bg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e8eefb%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2220%22/%3E%3Cpath%20d%3D%22M100%20124%20l12%2012%20l22%20-26%22/%3E%3Cpath%20d%3D%22M108%2024%20l10%2010%20l18%20-22%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%22120%22%20r%3D%2220%22/%3E%3C/g%3E%3Cg%20font-family%3D%22Arial%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2222%22%20fill%3D%22%23e5ecfa%22%20text-anchor%3D%22middle%22%3E%3Ctext%20x%3D%2240%22%20y%3D%2248%22%3E1%3C/text%3E%3Ctext%20x%3D%2240%22%20y%3D%22128%22%3E2%3C/text%3E%3C/g%3E%3C/svg%3E"); background-size:160px 160px; color:var(--fg); font-family:Pretendard, "Noto Sans KR", system-ui, sans-serif; min-height:100vh; }
 .wrap { max-width:1100px; margin:0 auto; padding:20px 16px 120px; }
-h1 { font-family:"Black Han Sans", sans-serif; font-weight:400; font-size:clamp(28px, 6vw, 56px); line-height:1.15; }
+h1 { font-family:"Black Han Sans", sans-serif; font-weight:400; font-size:clamp(28px, 6vw, 56px); line-height:1.15; color:var(--fg); }
 h1 span { color:var(--acc); }
 .sub { color:var(--sub); margin-top:6px; font-size:18px; }
-button { font:inherit; cursor:pointer; border:0; border-radius:12px; padding:12px 18px; font-weight:800; background:var(--acc); color:var(--bg); }
+button { font:inherit; cursor:pointer; border:0; border-radius:12px; padding:12px 18px; font-weight:800; background:var(--acc); color:#fff; }
 button.ghost { background:var(--card); color:var(--fg); border:1px solid var(--line); }
-button:disabled { opacity:.4; cursor:default; }
-input, select { font:inherit; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+button:disabled { opacity:.35; cursor:default; }
+input, select { font:inherit; background:var(--card); color:var(--fg); border:2px solid var(--line); border-radius:12px; padding:12px 14px; }
+input:focus { outline:none; border-color:var(--acc); box-shadow:0 0 0 4px var(--acc2); }
+a { color:var(--acc); }
 .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:14px; margin-top:18px; }
-.card { background:var(--card); border-radius:16px; overflow:hidden; border:3px solid transparent; position:relative; display:flex; flex-direction:column; }
+.card { background:var(--card); border-radius:16px; overflow:hidden; border:3px solid var(--line); position:relative; display:flex; flex-direction:column; box-shadow:0 2px 0 var(--line); }
 .card .img { aspect-ratio:1; background:#fff center/contain no-repeat; }
 .card .name { padding:10px; font-weight:800; font-size:20px; text-align:center; }
-.card .more { position:absolute; top:8px; right:8px; background:rgba(0,0,0,.6); color:#fff; font-size:13px; padding:4px 8px; border-radius:8px; text-decoration:none; }
+.card .more { position:absolute; top:8px; right:8px; background:rgba(19,33,63,.7); color:#fff; font-size:13px; padding:4px 8px; border-radius:8px; text-decoration:none; }
 .card.sel { border-color:var(--acc); }
 .card.sel.ex { border-color:var(--bad); }
-.card .badge { position:absolute; top:8px; left:8px; background:var(--acc); color:var(--bg); font-weight:800; border-radius:8px; padding:4px 10px; display:none; }
+.card .badge { position:absolute; top:8px; left:8px; background:var(--acc); color:#fff; font-weight:800; border-radius:8px; padding:4px 10px; display:none; }
 .card.sel .badge { display:block; }
 .card.sel.ex .badge { background:var(--bad); color:#fff; }
-.bar { position:fixed; left:0; right:0; bottom:0; background:rgba(20,22,28,.96); border-top:1px solid var(--line); padding:14px 16px; display:flex; gap:12px; align-items:center; justify-content:center; }
+.bar { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.96); border-top:1px solid var(--line); padding:14px 16px; display:flex; gap:12px; align-items:center; justify-content:center; }
 .bar button { white-space:nowrap; flex:none; }
 .msg { font-size:18px; font-weight:800; }
 .center { min-height:70vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; }
@@ -28,9 +31,9 @@ input, select { font:inherit; background:var(--card); color:var(--fg); border:1p
 .err { color:var(--bad); font-weight:800; min-height:1.4em; }
 .res { margin-top:18px; display:flex; flex-direction:column; gap:10px; }
 .row { display:grid; grid-template-columns:64px 140px 1fr 56px; gap:12px; align-items:center; }
-.row .thumb { width:64px; height:64px; border-radius:10px; background:#fff center/contain no-repeat; }
+.row .thumb { width:64px; height:64px; border-radius:10px; background:#fff center/contain no-repeat; border:1px solid var(--line); }
 .row .nm { font-weight:800; font-size:20px; }
-.row .track { height:30px; background:var(--card); border-radius:8px; overflow:hidden; }
+.row .track { height:30px; background:#e3eaf7; border-radius:8px; overflow:hidden; }
 .row .fill { height:100%; background:var(--acc); transition:width .4s; }
 .row.ex .fill { background:var(--bad); }
 .row .ct { font-weight:800; font-size:22px; text-align:right; }
@@ -38,4 +41,47 @@ input, select { font:inherit; background:var(--card); color:var(--fg); border:1p
 .row.keep .nm::after { content:" ✅"; }
 
 .card.noimg .name { flex:1; min-height:120px; display:grid; place-items:center; font-size:24px; padding:16px 10px; }
-.topic { font-family:"Noto Sans KR", sans-serif; font-weight:800; font-size:clamp(18px, 3vw, 26px); color:var(--sub); margin-top:4px; }
+.topic { font-family:Pretendard, "Noto Sans KR", sans-serif; font-weight:800; font-size:clamp(18px, 3vw, 26px); color:var(--sub); margin-top:4px; }
+
+/* 입구 (방 번호·내 번호): 흰 카드 하나 + 숫자 칸 + 둥근 화살표 */
+.entry { min-height:calc(100vh - 150px); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px 0; }
+.entry h1 { font-size:clamp(48px, 9vw, 88px); margin-bottom:28px; }
+.ecard { background:#fff; border-radius:26px; padding:30px 34px 34px; box-shadow:0 8px 0 #c9d8f6; width:min(620px, 100%); text-align:left; }
+.ecard .lab { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+.ecard .lab strong { font-size:28px; font-weight:900; }
+.ecard .lab span { font-size:18px; color:var(--sub); font-weight:600; }
+.ecard .erow { display:flex; align-items:center; gap:12px; }
+.ecard .digit { width:clamp(52px, 15vw, 92px); height:clamp(66px, 18vw, 110px); padding:0; text-align:center; font-size:clamp(36px, 10vw, 70px); font-weight:900; border:3px solid var(--line); border-radius:16px; background:#f3f6fb; caret-color:var(--acc); }
+.ecard .digit:focus, .ecard .digit.on { border-color:var(--acc); background:#fff; }
+.ecard .numin { flex:1; min-width:0; height:clamp(66px, 18vw, 110px); font-size:clamp(36px, 10vw, 64px); font-weight:900; text-align:center; letter-spacing:4px; border:3px solid var(--line); border-radius:16px; background:#f3f6fb; }
+.ecard .numin:focus { background:#fff; }
+.ecard .go { margin-left:auto; flex:none; width:clamp(60px, 17vw, 104px); height:clamp(60px, 17vw, 104px); border-radius:50%; padding:0; display:grid; place-items:center; box-shadow:0 5px 0 #133a99; }
+.ecard .go:active { transform:translateY(3px); box-shadow:0 2px 0 #133a99; }
+.ecard .go svg { width:44%; height:44%; }
+.ecard .err { margin-top:12px; }
+.entry .foot { margin-top:26px; font-size:18px; color:var(--sub); font-weight:600; }
+.entry .foot a { font-weight:800; text-underline-offset:4px; }
+
+/* 아이 투표 화면: 카드를 화면 가득 크게 + 고르면 도장 쾅 */
+.wrap.voting { max-width:1280px; padding-bottom:96px; }
+.grid.vote { grid-template-columns:repeat(var(--cols, 3), 1fr); gap:18px; margin-top:16px; }
+.grid.vote .card { cursor:pointer; transition:transform .12s, border-color .12s; }
+.grid.vote .card:hover { transform:translateY(-3px); border-color:#9fb8ee; }
+.grid.vote .card:active { transform:scale(.98); }
+.grid.vote .card .img { aspect-ratio:4/3; }
+.grid.vote .card .name { font-size:clamp(22px, 2.6vw, 32px); padding:14px 10px; }
+.grid.vote .card.noimg .name { min-height:clamp(110px, 20vh, 240px); font-size:clamp(28px, 4vw, 52px); }
+.grid.vote.two .card.noimg .name { min-height:clamp(220px, 48vh, 420px); font-size:clamp(36px, 6vw, 80px); }
+.grid.vote .card .badge { display:none !important; }
+.grid.vote .card.sel { border-color:var(--stamp); }
+.stamp { position:absolute; top:50%; left:50%; height:min(80%, 180px); width:auto; aspect-ratio:1; transform:translate(-50%,-50%) rotate(-6deg); pointer-events:none; display:none; }
+.grid.vote .card.sel .stamp, .win .stamp { display:block; }
+.grid.vote .card.sel .img, .grid.vote .card.sel .name { opacity:.45; }
+.stamp.pop { animation:stamp .32s cubic-bezier(.2,1.6,.4,1); }
+@keyframes stamp { 0% { transform:translate(-50%,-50%) rotate(-6deg) scale(2.2); opacity:0; } 60% { opacity:1; } 100% { transform:translate(-50%,-50%) rotate(-6deg) scale(1); } }
+.card.win { overflow:visible; }
+.card.win.noimg .name { min-height:170px; font-size:clamp(36px, 6vw, 56px) !important; padding:20px 40px; }
+.win .stamp { top:-38px; left:auto; right:-38px; height:auto; width:clamp(96px, 30%, 130px); animation:winstamp .45s .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes winstamp { 0% { transform:rotate(-12deg) scale(2.4); opacity:0; } 60% { opacity:1; } 100% { transform:rotate(-12deg) scale(1); opacity:1; } }
+@media (max-width:700px) { .grid.vote { --cols:2 !important; } }
+@media (max-width:520px) { .ecard { padding:22px 18px 24px; } .ecard .erow { gap:8px; } .ecard .digit { width:13vw; height:16vw; font-size:9vw; } .ecard .go { width:15vw; height:15vw; } .win .stamp { right:-14px; } }

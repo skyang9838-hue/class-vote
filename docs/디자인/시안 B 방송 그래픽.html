@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 B 방송 그래픽</title>
+<!-- 글꼴: 숫자·본문은 Pretendard, 제목 몇 곳만 Black Han Sans -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<style>
+/* ===== 색 정하기: 방송 그래픽식 파랑·빨강, 흰 바탕 ===== */
+:root {
+  --blue: #1f56d6;      /* 방송 파랑 */
+  --blue-2: #4f7ff0;    /* 연한 파랑 (2등 이하 막대) */
+  --blue-3: #dbe6ff;    /* 아주 연한 파랑 (무늬 바탕) */
+  --red: #e2302a;       /* 방송 빨강 (1위·도장) */
+  --stamp: #d7261e;     /* 도장 인주색 */
+  --ink: #13213f;       /* 글자 (남색) */
+  --sub: #5d6b85;       /* 보조 글자 */
+  --line: #d6dce7;      /* 선 */
+  --face: #f1f4f8;      /* 아주 연한 회색 면 */
+  --white: #ffffff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #e9edf3;
+  color: var(--ink);
+  font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  padding: 40px 16px 80px;
+}
+button { font-family: inherit; cursor: pointer; border: 0; }
+.bhs { font-family: "Black Han Sans", "Pretendard Variable", sans-serif; font-weight: 400; }
+
+/* ===== 페이지 머리 ===== */
+.page-head { max-width: 1280px; margin: 0 auto 36px; }
+.page-head .tag { display: inline-block; background: var(--blue); color: #fff; font-weight: 800; font-size: 15px; padding: 6px 14px; transform: skewX(-12deg); }
+.page-head .tag span { display: inline-block; transform: skewX(12deg); }
+.page-head h1 { font-size: 40px; font-weight: 900; margin: 12px 0 6px; letter-spacing: -1px; }
+.page-head p { font-size: 18px; color: var(--sub); line-height: 1.6; }
+
+/* ===== 장면 틀: 1280×720 고정, 화면 폭에 맞춰 scale ===== */
+.scene { max-width: 1280px; margin: 0 auto 48px; }
+.scene-label { font-size: 18px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.scene-label b { background: var(--ink); color: #fff; border-radius: 50%; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.scene-label i { font-style: normal; color: var(--sub); font-weight: 600; }
+.stage { width: 100%; position: relative; overflow: hidden; border-radius: 10px; box-shadow: 0 2px 0 #cfd6e2, 0 12px 30px rgba(19,33,63,.10); }
+.frame { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: var(--white); }
+
+/* ===== 공통 조각 ===== */
+/* 사선 꼬리표 (방송 자막 머리) */
+.slant { display: inline-block; transform: skewX(-14deg); }
+.slant > span { display: inline-block; transform: skewX(14deg); }
+/* 동그라미 숫자 배지 */
+.badge { border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; flex: none; }
+/* 아래 자막 띠 */
+.ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: #fff; border-top: 4px solid var(--blue); display: flex; align-items: center; }
+.ticker .head { height: 100%; background: var(--red); color: #fff; font-size: 26px; font-weight: 900; display: flex; align-items: center; padding: 0 34px 0 30px; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); white-space: nowrap; }
+.ticker .text { font-size: 26px; font-weight: 700; padding-left: 22px; white-space: nowrap; overflow: hidden; }
+.ticker .text b { color: var(--blue); font-weight: 900; }
+
+/* =========================================================
+   ① 아이 시작
+   ========================================================= */
+#s1 .frame { background-color: var(--blue-3); }
+#s1 .pattern { position: absolute; inset: 0; opacity: .9; }
+/* 사선 면 분할: 아래쪽에 조금 진한 파랑 사선 면 */
+#s1 .cut { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: #c7d8fd; clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 100%); }
+#s1 .wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#s1 .kicker { background: var(--red); color: #fff; font-size: 22px; font-weight: 900; padding: 8px 22px; margin-bottom: 16px; }
+#s1 h2 { font-size: 80px; line-height: 1; color: var(--ink); margin-bottom: 36px; letter-spacing: 1px; }
+#s1 .card { width: 664px; background: #fff; border-radius: 26px; padding: 34px 40px 38px; box-shadow: 0 10px 0 #a9c1f3; }
+#s1 .card .lab { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; }
+#s1 .card .lab strong { font-size: 30px; font-weight: 900; }
+#s1 .card .lab span { font-size: 20px; color: var(--sub); font-weight: 600; }
+#s1 .row { display: flex; align-items: center; gap: 12px; }
+#s1 .digit { width: 96px; height: 116px; border: 3px solid var(--line); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 76px; font-weight: 900; color: var(--ink); background: var(--face); }
+#s1 .digit.on { border-color: var(--blue); background: #fff; }
+#s1 .digit.now { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 5px #d3e0ff; }
+#s1 .digit.now::after { content: ""; width: 4px; height: 64px; background: var(--blue); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#s1 .go { margin-left: 16px; width: 116px; height: 116px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 0 #133a99; }
+#s1 .teacher { margin-top: 30px; font-size: 21px; color: var(--sub); font-weight: 600; }
+#s1 .teacher a { color: var(--blue); font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+
+/* =========================================================
+   ② 선생님 TV 대기실
+   ========================================================= */
+#s2 .frame { background: #fff; }
+#s2 .top { position: absolute; left: 0; top: 0; right: 0; height: 370px; background: var(--face); }
+/* 왼쪽 파란 사선 판: 방 번호 */
+#s2 .roompanel { position: absolute; left: 0; top: 0; width: 820px; height: 370px; background: var(--blue); clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); padding: 38px 0 0 64px; color: #fff; }
+#s2 .roompanel .lab { font-size: 32px; font-weight: 800; opacity: .9; display: flex; align-items: center; gap: 14px; }
+#s2 .roompanel .lab .badge { width: 44px; height: 44px; background: #fff; color: var(--blue); font-size: 24px; }
+#s2 .roompanel .num { font-size: 236px; font-weight: 900; line-height: 1; letter-spacing: -2px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+/* 오른쪽 QR + 주소 */
+#s2 .qrbox { position: absolute; right: 70px; top: 36px; width: 320px; text-align: center; }
+#s2 .qr { width: 232px; height: 232px; background: #fff; padding: 14px; margin: 0 auto; border: 3px solid var(--ink); border-radius: 12px; }
+#s2 .qr svg { width: 100%; height: 100%; display: block; }
+#s2 .addr-lab { font-size: 20px; color: var(--sub); font-weight: 700; margin-top: 14px; }
+#s2 .addr { font-size: 38px; font-weight: 900; letter-spacing: -.5px; }
+/* 가운데: 주제 + 인원 + 시작 버튼 */
+#s2 .mid { position: absolute; left: 64px; right: 64px; top: 396px; height: 230px; display: flex; justify-content: space-between; align-items: center; }
+#s2 .topic-lab { display: inline-block; background: var(--red); color: #fff; font-size: 22px; font-weight: 900; padding: 6px 18px; }
+#s2 .topic { font-size: 56px; font-weight: 900; letter-spacing: -1.5px; margin: 12px 0 22px; }
+#s2 .people { display: flex; align-items: center; gap: 18px; }
+#s2 .people .badge { width: 92px; height: 92px; background: var(--blue); color: #fff; font-size: 50px; }
+#s2 .people .of { font-size: 40px; font-weight: 900; color: var(--sub); }
+#s2 .people .of small { display: block; font-size: 20px; font-weight: 700; }
+#s2 .dots { display: grid; grid-template-columns: repeat(13, 20px); gap: 7px; margin-left: 20px; }
+#s2 .dots i { width: 20px; height: 20px; border-radius: 50%; background: #dfe5ef; }
+#s2 .dots i.in { background: var(--blue); }
+#s2 .start { width: 340px; height: 136px; background: var(--red); color: #fff; font-size: 54px; font-weight: 900; border-radius: 22px; box-shadow: 0 8px 0 #a01d18; letter-spacing: -1px; }
+
+/* =========================================================
+   ③ 아이 고르기 (투표용지)
+   ========================================================= */
+#s3 .frame { background: var(--face); }
+#s3 .cut { position: absolute; right: 0; top: 0; width: 520px; height: 720px; background: #e2e8f2; clip-path: polygon(30% 0, 100% 0, 100% 100%, 0 100%); }
+#s3 .head { position: absolute; left: 60px; right: 60px; top: 34px; height: 92px; display: flex; align-items: center; gap: 18px; }
+#s3 .head .slant { background: var(--blue); color: #fff; font-size: 26px; font-weight: 900; padding: 8px 22px; }
+#s3 .head .topic { font-size: 40px; font-weight: 900; letter-spacing: -1px; }
+#s3 .head .ask { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 800; }
+#s3 .head .ask .badge { width: 52px; height: 52px; background: var(--red); color: #fff; font-size: 30px; }
+/* 투표용지: 흰 카드 + 선 */
+#s3 .ballot { position: absolute; left: 60px; top: 144px; width: 780px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 6px 0 #c9d1de; }
+#s3 .ballot .title { height: 50px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; letter-spacing: 14px; border-bottom: 2px solid var(--ink); padding-left: 14px; }
+#s3 .grid { display: grid; grid-template-columns: 112px 1fr 180px; }
+#s3 .grid > div { border-bottom: 1px solid var(--line); display: flex; align-items: center; }
+#s3 .grid > div:nth-last-child(-n+3) { border-bottom: 0; }
+#s3 .colh { height: 38px; font-size: 18px; font-weight: 800; color: var(--sub); justify-content: center; background: var(--face); }
+#s3 .c-no { height: 70px; justify-content: center; border-right: 1px solid var(--line); }
+#s3 .c-no .badge { width: 50px; height: 50px; background: var(--blue); color: #fff; font-size: 28px; }
+#s3 .c-name { height: 70px; padding-left: 26px; font-size: 32px; font-weight: 800; gap: 14px; border-right: 1px solid var(--line); }
+#s3 .c-name .emo { font-size: 38px; width: 46px; text-align: center; }
+#s3 .c-mark { height: 70px; justify-content: center; }
+/* 기표란: 누르는 칸 */
+#s3 .markbox { width: 128px; height: 56px; border: 2px dashed #b7c1d3; border-radius: 10px; background: #fff; position: relative; display: flex; align-items: center; justify-content: center; transition: border-color .15s, background .15s; }
+#s3 .markbox:hover { border-color: var(--blue); background: #f4f7ff; }
+#s3 .markbox.done { border-style: solid; border-color: #f0b9b6; background: #fff6f5; }
+#s3 .markbox.nope { animation: nope .35s; }
+@keyframes nope { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+/* 卜 도장 */
+#s3 .stamp { width: 62px; height: 62px; position: absolute; left: 50%; top: 50%; margin: -31px 0 0 -31px; pointer-events: none; }
+.stamp-in { animation: slam .42s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes slam {
+  0% { transform: scale(2.2) rotate(-14deg); opacity: 0; }
+  55% { transform: scale(.88) rotate(-8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+/* 오른쪽 판: 몇 개 찍었는지 + 넣기 버튼 */
+#s3 .side { position: absolute; left: 884px; top: 144px; width: 336px; height: 532px; background: #fff; border-radius: 18px; border: 2px solid var(--line); padding: 30px 28px; display: flex; flex-direction: column; }
+#s3 .side .lab { font-size: 22px; font-weight: 800; color: var(--sub); }
+#s3 .side .count { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+#s3 .side .count b { font-size: 120px; font-weight: 900; line-height: 1; color: var(--red); font-variant-numeric: tabular-nums; }
+#s3 .side .count span { font-size: 48px; font-weight: 900; color: var(--ink); }
+#s3 .side .msg { font-size: 30px; font-weight: 900; margin-top: 2px; }
+#s3 .slots { display: flex; gap: 14px; margin-top: 22px; }
+#s3 .slots i { width: 64px; height: 64px; border-radius: 50%; border: 3px dashed #c2cad8; display: flex; align-items: center; justify-content: center; }
+#s3 .slots i.on { border: 3px solid #f0b9b6; background: #fff6f5; }
+#s3 .slots i svg { width: 46px; height: 46px; }
+#s3 .side .hint { font-size: 20px; color: var(--sub); font-weight: 600; line-height: 1.5; margin-top: 22px; }
+#s3 .put { margin-top: auto; width: 100%; height: 96px; border-radius: 18px; font-size: 34px; font-weight: 900; background: #d5dbe5; color: #8a95a9; transition: background .2s, transform .1s; }
+#s3 .put.ready { background: var(--red); color: #fff; box-shadow: 0 6px 0 #a01d18; }
+#s3 .put.ready:active { transform: translateY(3px); box-shadow: 0 3px 0 #a01d18; }
+#s3 .put.sent { background: var(--blue); color: #fff; box-shadow: 0 6px 0 #133a99; }
+
+/* =========================================================
+   ④ TV 개표방송 (주인공)
+   ========================================================= */
+#s4 .frame { background: #fff; }
+#s4 .cut { position: absolute; right: 0; top: 0; width: 420px; height: 660px; background: var(--face); clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%); }
+#s4 .title { position: absolute; left: 40px; top: 30px; }
+#s4 .title .slant { background: var(--blue); color: #fff; padding: 6px 26px 8px; font-size: 54px; line-height: 1.1; }
+#s4 .title .topic { font-size: 30px; font-weight: 800; margin-top: 14px; color: var(--ink); }
+/* 개표율 */
+#s4 .rate { position: absolute; right: 44px; top: 20px; width: 330px; text-align: right; }
+#s4 .rate .lab { font-size: 26px; font-weight: 900; color: var(--sub); }
+#s4 .rate .lab::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--red); margin-right: 10px; vertical-align: 2px; animation: blink 1s steps(1) infinite; }
+#s4 .rate.end .lab::before { animation: none; background: var(--blue); }
+#s4 .rate .num { font-size: 112px; font-weight: 900; line-height: 1; letter-spacing: -3px; font-variant-numeric: tabular-nums; }
+#s4 .rate .num small { font-size: 52px; letter-spacing: 0; margin-left: 4px; }
+/* 막대 줄 */
+#s4 .rows { position: absolute; left: 40px; top: 168px; width: 862px; height: 446px; }
+#s4 .row { position: absolute; left: 0; width: 100%; height: 66px; display: flex; align-items: center; gap: 14px; transition: top .55s cubic-bezier(.5,0,.2,1); }
+#s4 .row .badge { width: 56px; height: 56px; background: var(--blue-3); color: var(--blue); font-size: 30px; transition: background .3s, color .3s; }
+#s4 .row.lead .badge { background: var(--red); color: #fff; }
+#s4 .row .name { width: 236px; display: flex; align-items: center; gap: 10px; font-size: 32px; font-weight: 800; white-space: nowrap; }
+#s4 .row .name .emo { font-size: 36px; width: 44px; text-align: center; }
+#s4 .row .track { flex: 1; height: 50px; background: var(--face); position: relative; overflow: hidden; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+#s4 .row .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--blue-2); transition: width .35s ease-out, background .3s; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+#s4 .row.lead .bar { background: var(--red); }
+#s4 .row .votes { width: 96px; text-align: right; font-size: 50px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+#s4 .row .votes small { font-size: 24px; margin-left: 2px; color: var(--sub); }
+#s4 .row.lead .votes { color: var(--red); }
+#s4 .row.bump .votes { animation: bump .3s; }
+@keyframes bump { 40% { transform: scale(1.25); } }
+/* 오른쪽 현재 1위 카드 */
+#s4 .leader { position: absolute; left: 940px; top: 168px; width: 300px; height: 410px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; text-align: center; }
+#s4 .leader .cap { height: 62px; background: var(--red); color: #fff; font-size: 32px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 10px; }
+#s4 .leader .cap .badge { width: 40px; height: 40px; background: #fff; color: var(--red); font-size: 22px; }
+#s4 .leader .emo { font-size: 104px; line-height: 1; margin-top: 30px; }
+#s4 .leader .nm { font-size: 54px; font-weight: 900; margin-top: 16px; letter-spacing: -1px; white-space: nowrap; }
+#s4 .leader .vt { font-size: 72px; font-weight: 900; color: var(--red); line-height: 1.1; font-variant-numeric: tabular-nums; }
+#s4 .leader .vt small { font-size: 34px; color: var(--ink); margin-left: 4px; }
+#s4 .leader.swap .emo, #s4 .leader.swap .nm { animation: pop .45s; }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+#s4 .leader.final { border-color: var(--red); box-shadow: 0 0 0 6px #ffd9d6; }
+/* 당선 확정 도장 */
+#s4 .win { position: absolute; left: 1080px; top: 392px; width: 176px; height: 176px; opacity: 0; pointer-events: none; }
+#s4 .win.on { animation: winslam .5s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes winslam {
+  0% { transform: scale(2.6) rotate(-4deg); opacity: 0; }
+  55% { transform: scale(.9) rotate(-14deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-14deg); opacity: 1; }
+}
+#s4 .frame.shake { animation: shake .3s; }
+@keyframes shake { 30% { translate: 0 5px; } 60% { translate: 0 -3px; } }
+/* 1위 바뀜 띠 */
+#s4 .flip { position: absolute; left: 926px; top: 168px; width: 354px; height: 62px; background: var(--red); color: #fff; font-size: 38px; font-weight: 900; display: flex; align-items: center; padding-left: 40px; clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%); transform: translateX(380px); transition: transform .35s cubic-bezier(.3,1.2,.4,1); z-index: 3; }
+#s4 .flip.on { transform: translateX(0); }
+#s4 .flip::before { content: "!"; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--red); font-size: 28px; display: inline-flex; align-items: center; justify-content: center; margin-right: 12px; }
+/* 다시 보기 */
+#s4 .replay { position: absolute; left: 940px; top: 592px; width: 300px; height: 54px; border-radius: 12px; background: #fff; border: 2px solid var(--blue); color: var(--blue); font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; }
+#s4 .replay:hover { background: #eef3ff; }
+#s4 .ticker .head.done { background: var(--blue); }
+
+/* =========================================================
+   ⑤ 선생님 진행
+   ========================================================= */
+#s5 .frame { background: var(--face); }
+#s5 .bar { position: absolute; left: 0; right: 0; top: 0; height: 84px; background: #fff; border-bottom: 2px solid var(--line); display: flex; align-items: center; padding: 0 40px; gap: 18px; }
+#s5 .bar .slant { background: var(--blue); color: #fff; font-size: 22px; font-weight: 900; padding: 6px 18px; }
+#s5 .bar .topic { font-size: 32px; font-weight: 900; letter-spacing: -.5px; }
+#s5 .bar .room { margin-left: auto; font-size: 22px; font-weight: 800; color: var(--sub); }
+#s5 .bar .room b { font-size: 34px; font-weight: 900; color: var(--ink); margin-left: 8px; letter-spacing: 1px; }
+#s5 .setrow { position: absolute; left: 40px; right: 40px; top: 104px; height: 96px; display: flex; align-items: center; gap: 28px; }
+#s5 .setrow .lab { font-size: 18px; font-weight: 800; color: var(--sub); margin-bottom: 8px; }
+#s5 .round { display: flex; align-items: center; gap: 12px; }
+#s5 .round .badge { width: 64px; height: 64px; background: var(--ink); color: #fff; font-size: 34px; }
+#s5 .round span { font-size: 26px; font-weight: 900; }
+#s5 .seg { display: flex; gap: 0; }
+#s5 .seg button { width: 168px; height: 60px; font-size: 24px; font-weight: 800; background: #fff; color: var(--sub); border: 2px solid var(--line); margin-left: -2px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+#s5 .seg button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+#s5 .many { display: flex; align-items: center; gap: 12px; }
+#s5 .many button { width: 52px; height: 52px; border-radius: 50%; background: #fff; border: 2px solid var(--line); font-size: 30px; font-weight: 900; color: var(--ink); }
+#s5 .many b { font-size: 46px; font-weight: 900; min-width: 64px; text-align: center; }
+#s5 .many span { font-size: 24px; font-weight: 800; }
+/* 투표함 */
+#s5 .box { position: absolute; left: 40px; top: 220px; width: 720px; height: 468px; background: #fff; border-radius: 18px; border: 2px solid var(--line); padding: 22px 34px; }
+#s5 .box .h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; line-height: 1; }
+#s5 .box .h strong { font-size: 32px; font-weight: 900; }
+#s5 .box .h .n { font-size: 26px; font-weight: 800; color: var(--sub); }
+#s5 .box .h .n b { font-size: 52px; font-weight: 900; color: var(--blue); }
+#s5 .cells { display: grid; grid-template-columns: repeat(5, 120px); gap: 10px 12px; justify-content: center; }
+#s5 .cells i { height: 52px; border-radius: 10px; font-style: normal; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px dashed #c3cbd9; color: #9aa5b8; }
+#s5 .cells i.in { border: 0; background: var(--blue); color: #fff; }
+#s5 .cells i.in::after { content: ""; width: 14px; height: 8px; border-left: 4px solid #fff; border-bottom: 4px solid #fff; transform: rotate(-45deg) translate(1px, -3px); }
+#s5 .box .legend { display: flex; gap: 22px; margin-top: 16px; justify-content: center; font-size: 18px; font-weight: 700; color: var(--sub); }
+#s5 .box .legend span::before { content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
+#s5 .box .legend .a::before { background: var(--blue); }
+#s5 .box .legend .b::before { border: 2px dashed #c3cbd9; }
+/* 오른쪽: 선생님만 보는 중간 결과 + 버튼 */
+#s5 .side { position: absolute; left: 790px; top: 220px; width: 450px; height: 468px; background: #fff; border-radius: 18px; border: 2px solid var(--line); padding: 22px 26px; display: flex; flex-direction: column; }
+#s5 .side .h { font-size: 26px; font-weight: 900; }
+#s5 .side .note { font-size: 17px; font-weight: 600; color: var(--sub); margin: 4px 0 14px; }
+#s5 .mini { display: flex; align-items: center; gap: 10px; height: 38px; }
+#s5 .mini .nm { width: 152px; font-size: 21px; font-weight: 800; white-space: nowrap; }
+#s5 .mini .tr { flex: 1; height: 20px; background: var(--face); position: relative; }
+#s5 .mini .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue-2); }
+#s5 .mini.lead .tr i { background: var(--red); }
+#s5 .mini .v { width: 34px; text-align: right; font-size: 24px; font-weight: 900; }
+#s5 .btns { margin-top: auto; display: flex; gap: 12px; }
+#s5 .btns button { height: 72px; border-radius: 14px; font-size: 24px; font-weight: 900; }
+#s5 .btns .close { width: 140px; background: #fff; border: 3px solid var(--ink); color: var(--ink); }
+#s5 .btns .tv { flex: 1; background: var(--red); color: #fff; box-shadow: 0 5px 0 #a01d18; }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div class="tag"><span>디자인 시안</span></div>
+  <h1>시안 B — 방송 그래픽</h1>
+  <p>선거 개표방송처럼 흰 바탕에 파랑·빨강, 굵은 숫자, 동그라미 배지, 사선 면 분할과 아래 자막 띠. 아이 고르기는 깨끗한 흰 투표용지에 붉은 卜 도장, TV 개표는 막대가 엎치락뒤치락하다 ‘당선 확정’ 도장으로 끝난다.</p>
+</header>
+
+<!-- ① 아이 시작 -->
+<section class="scene" id="s1">
+  <div class="scene-label"><b>1</b> 아이 시작 <i>— 노트북</i></div>
+  <div class="stage"><div class="frame">
+    <div class="pattern" id="pat"></div>
+    <div class="cut"></div>
+    <div class="wrap">
+      <div class="kicker slant"><span>투표방 들어가기</span></div>
+      <h2 class="bhs">우리 반 투표</h2>
+      <div class="card">
+        <div class="lab"><strong>방 번호</strong><span>선생님 TV에 나온 숫자 4개</span></div>
+        <div class="row">
+          <div class="digit on">4</div>
+          <div class="digit on">8</div>
+          <div class="digit now"></div>
+          <div class="digit"></div>
+          <button class="go" aria-label="들어가기">
+            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="teacher">선생님이세요? <a>투표방 만들기</a></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ② 선생님 TV 대기실 -->
+<section class="scene" id="s2">
+  <div class="scene-label"><b>2</b> 선생님 TV 대기실 <i>— 교실 TV</i></div>
+  <div class="stage"><div class="frame">
+    <div class="top"></div>
+    <div class="roompanel">
+      <div class="lab"><span class="badge">#</span>방 번호</div>
+      <div class="num">4827</div>
+    </div>
+    <div class="qrbox">
+      <div class="qr" id="qr"></div>
+      <div class="addr-lab">찍거나 주소로 들어오기</div>
+      <div class="addr">is.gd/vote63</div>
+    </div>
+    <div class="mid">
+      <div>
+        <span class="topic-lab">오늘의 주제</span>
+        <div class="topic">학급 파티 간식 고르기</div>
+        <div class="people">
+          <span class="badge">18</span>
+          <div class="of">/ 25<small>들어온 사람</small></div>
+          <div class="dots" id="dots"></div>
+        </div>
+      </div>
+      <button class="start">투표 시작</button>
+    </div>
+    <div class="ticker">
+      <div class="head">기다리는 중</div>
+      <div class="text">노트북에서 <b>is.gd/vote63</b> 열고 방 번호 <b>4827</b> 넣기</div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ③ 아이 고르기 -->
+<section class="scene" id="s3">
+  <div class="scene-label"><b>3</b> 아이 고르기 <i>— 노트북 (기표란을 눌러 보세요)</i></div>
+  <div class="stage"><div class="frame">
+    <div class="cut"></div>
+    <div class="head">
+      <div class="slant"><span>1라운드</span></div>
+      <div class="topic">학급 파티 간식 고르기</div>
+      <div class="ask">마음에 드는 것 <span class="badge">2</span> 개</div>
+    </div>
+    <div class="ballot">
+      <div class="title">투표용지</div>
+      <div class="grid" id="ballot">
+        <div class="colh">기호</div><div class="colh">이름</div><div class="colh">기표란</div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="lab">찍은 도장</div>
+      <div class="count"><b id="cnt">1</b><span>/ 2</span></div>
+      <div class="msg" id="cntmsg">개 찍었어요</div>
+      <div class="slots" id="slots"><i></i><i></i></div>
+      <div class="hint" id="hint">기표란을 누르면 도장이 쾅!<br>다시 누르면 지워져요.</div>
+      <button class="put" id="put" disabled>투표함에 넣기</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- ④ TV 개표방송 -->
+<section class="scene" id="s4">
+  <div class="scene-label"><b>4</b> TV 개표방송 <i>— 교실 TV (화면에 보이면 한 번 재생)</i></div>
+  <div class="stage"><div class="frame" id="tv">
+    <div class="cut"></div>
+    <div class="title">
+      <div class="slant bhs"><span>개표 현황</span></div>
+      <div class="topic">학급 파티 간식 고르기 · 25명</div>
+    </div>
+    <div class="rate" id="rate">
+      <div class="lab" id="ratelab">개표율</div>
+      <div class="num"><span id="pct">0</span><small>%</small></div>
+    </div>
+    <div class="flip" id="flip">1위 바뀜!</div>
+    <div class="rows" id="rows"></div>
+    <div class="leader" id="leader">
+      <div class="cap"><span class="badge">1</span><span id="capt">현재 1위</span></div>
+      <div class="emo" id="lemo">—</div>
+      <div class="nm" id="lnm">개표 전</div>
+      <div class="vt"><span id="lvt">0</span><small>표</small></div>
+    </div>
+    <svg class="win" id="win" viewBox="0 0 200 200" aria-label="당선 확정 도장">
+      <defs>
+        <!-- 인주가 고르지 않게 묻은 느낌: 살짝 거친 가장자리 -->
+        <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
+      </defs>
+      <g filter="url(#rough)" fill="none" stroke="#d7261e">
+        <circle cx="100" cy="100" r="90" stroke-width="9"/>
+        <circle cx="100" cy="100" r="76" stroke-width="3"/>
+      </g>
+      <g filter="url(#rough)" fill="#d7261e" font-family="Black Han Sans, sans-serif" text-anchor="middle">
+        <text x="100" y="94" font-size="50">당선</text>
+        <text x="100" y="148" font-size="50">확정</text>
+      </g>
+    </svg>
+    <button class="replay" id="replay">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      다시 보기
+    </button>
+    <div class="ticker">
+      <div class="head" id="tkhead">개표 중</div>
+      <div class="text" id="tktext">투표함을 열고 있어요</div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ⑤ 선생님 진행 -->
+<section class="scene" id="s5">
+  <div class="scene-label"><b>5</b> 선생님 진행 <i>— 노트북</i></div>
+  <div class="stage"><div class="frame">
+    <div class="bar">
+      <div class="slant"><span>진행판</span></div>
+      <div class="topic">학급 파티 간식 고르기</div>
+      <div class="room">방 번호<b>4827</b></div>
+    </div>
+    <div class="setrow">
+      <div>
+        <div class="lab">지금 라운드</div>
+        <div class="round"><span class="badge">1</span><span>라운드</span></div>
+      </div>
+      <div>
+        <div class="lab">고르는 방식</div>
+        <div class="seg"><button class="on">선택</button><button>제외</button><button>양자택일</button></div>
+      </div>
+      <div>
+        <div class="lab">몇 개 고르게</div>
+        <div class="many"><button>−</button><b>2</b><button>+</button><span>개</span></div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="h"><strong>투표함</strong><div class="n"><b>18</b> / 25명 냈어요</div></div>
+      <div class="cells" id="cells"></div>
+      <div class="legend"><span class="a">냈어요</span><span class="b">아직</span></div>
+    </div>
+    <div class="side">
+      <div class="h">지금까지 표 (선생님만)</div>
+      <div class="note">아이 화면에는 표 수가 나오지 않아요.</div>
+      <div id="minis"></div>
+      <div class="btns"><button class="close">마감</button><button class="tv">결과 TV에 띄우기</button></div>
+    </div>
+  </div></div>
+</section>
+
+<script>
+// ===== 견본 내용 (두 시안 공통) =====
+const ITEMS = [
+  { name: "떡볶이", emo: "🍢" },
+  { name: "치킨", emo: "🍗" },
+  { name: "피자", emo: "🍕" },
+  { name: "핫도그", emo: "🌭" },
+  { name: "아이스크림", emo: "🍦" },
+  { name: "컵라면", emo: "🍜" },
+];
+
+// 받침 있으면 a, 없으면 b (이/가, 을/를, 과/와)
+const josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
+
+// ===== 1280×720 틀을 화면 폭에 맞게 줄이기 =====
+function fit() {
+  document.querySelectorAll(".stage").forEach((st) => {
+    const s = Math.min(1, st.clientWidth / 1280);
+    st.querySelector(".frame").style.transform = `scale(${s})`;
+    st.style.height = 720 * s + "px";
+  });
+}
+window.addEventListener("resize", fit);
+fit();
+
+// ===== 卜 기표 도장 SVG (동그라미 안에 卜) =====
+function stampSVG() {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <g fill="none" stroke="#d7261e" stroke-linecap="round" opacity=".92">
+      <circle cx="50" cy="50" r="41" stroke-width="8"/>
+      <path d="M50 22 V78" stroke-width="8"/>
+      <path d="M52 45 L69 57" stroke-width="8"/>
+    </g></svg>`;
+}
+
+// ===== ① 무늬 바탕: 동그라미 숫자 배지 + 체크 표시 반복 =====
+(function pattern() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+    <g fill="none" stroke="#b6cbf7" stroke-width="5">
+      <circle cx="40" cy="40" r="22"/>
+      <path d="M100 124 l12 12 l22 -26" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="40" y="49" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="26" fill="#b6cbf7">1</text>
+    <g fill="none" stroke="#c6d6fa" stroke-width="5">
+      <path d="M108 24 l10 10 l18 -22" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="40" cy="120" r="22"/>
+    </g>
+    <text x="40" y="129" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="26" fill="#c6d6fa">2</text>
+  </svg>`;
+  const el = document.getElementById("pat");
+  el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  el.style.backgroundSize = "160px 160px";
+})();
+
+// ===== ② QR 자리 (진짜 QR 아님: 모양만 비슷한 네모 무늬) =====
+(function qr() {
+  const N = 25, cell = 8;
+  let seed = 4827;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const finder = (x, y) => {
+    const inBox = (ox, oy) => x >= ox && x < ox + 7 && y >= oy && y < oy + 7;
+    for (const [ox, oy] of [[0, 0], [N - 7, 0], [0, N - 7]]) {
+      if (inBox(ox, oy)) {
+        const dx = x - ox, dy = y - oy;
+        const ring = dx === 0 || dx === 6 || dy === 0 || dy === 6;
+        const core = dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4;
+        return ring || core ? 1 : 0;
+      }
+      if (x >= ox - 1 && x <= ox + 7 && y >= oy - 1 && y <= oy + 7) return 0;
+    }
+    return -1;
+  };
+  let r = "";
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const f = finder(x, y);
+    const on = f === -1 ? rnd() > 0.52 : f === 1;
+    if (on) r += `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}"/>`;
+  }
+  document.getElementById("qr").innerHTML = `<svg viewBox="0 0 ${N * cell} ${N * cell}" fill="#13213f" shape-rendering="crispEdges">${r}</svg>`;
+})();
+
+// ===== ② 들어온 사람 점 25개 (18명 들어옴) =====
+document.getElementById("dots").innerHTML = Array.from({ length: 25 }, (_, i) => `<i class="${i < 18 ? "in" : ""}"></i>`).join("");
+
+// ===== ③ 투표용지: 기표란 누르면 卜 도장 쾅 =====
+(function ballot() {
+  const MAX = 2;
+  const picked = new Set([0]); // 견본: ① 떡볶이 하나는 찍혀 있음
+  let sent = false;
+  const grid = document.getElementById("ballot");
+  ITEMS.forEach((it, i) => {
+    grid.insertAdjacentHTML("beforeend",
+      `<div class="c-no"><span class="badge">${i + 1}</span></div>
+       <div class="c-name"><span class="emo">${it.emo}</span>${it.name}</div>
+       <div class="c-mark"><button class="markbox" data-i="${i}" aria-label="${it.name} 기표란"></button></div>`);
+  });
+  const boxes = [...grid.querySelectorAll(".markbox")];
+  const cnt = document.getElementById("cnt"), msg = document.getElementById("cntmsg");
+  const slots = [...document.querySelectorAll("#slots i")];
+  const put = document.getElementById("put"), hint = document.getElementById("hint");
+
+  function draw(animIdx) {
+    boxes.forEach((b, i) => {
+      const on = picked.has(i);
+      b.classList.toggle("done", on);
+      if (on && !b.querySelector(".stamp")) {
+        b.insertAdjacentHTML("beforeend", `<div class="stamp">${stampSVG()}</div>`);
+        const s = b.querySelector(".stamp");
+        s.style.transform = "rotate(-8deg)";
+        if (i === animIdx) s.classList.add("stamp-in");
+      }
+      if (!on) b.querySelector(".stamp")?.remove();
+    });
+    const n = picked.size;
+    cnt.textContent = n;
+    msg.textContent = n === MAX ? "개 다 찍었어요!" : "개 찍었어요";
+    slots.forEach((s, i) => { s.className = i < n ? "on" : ""; s.innerHTML = i < n ? stampSVG() : ""; });
+    put.disabled = n !== MAX || sent;
+    put.className = "put" + (sent ? " sent" : n === MAX ? " ready" : "");
+    put.textContent = sent ? "넣었어요!" : "투표함에 넣기";
+    hint.innerHTML = sent ? "다른 친구들이 다 낼 때까지<br>잠깐 기다려요."
+      : n === MAX ? "다 골랐어요.<br>투표함에 넣어 주세요."
+      : "기표란을 누르면 도장이 쾅!<br>다시 누르면 지워져요.";
+  }
+  boxes.forEach((b) => b.addEventListener("click", () => {
+    if (sent) return;
+    const i = Number(b.dataset.i);
+    if (picked.has(i)) { picked.delete(i); draw(); return; }
+    if (picked.size >= MAX) { // 이미 2개면 흔들어서 알려 줌
+      b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope");
+      hint.innerHTML = "2개까지만 찍을 수 있어요.<br>하나 지우고 다시 골라요.";
+      return;
+    }
+    picked.add(i); draw(i);
+  }));
+  put.addEventListener("click", () => { if (picked.size === MAX) { sent = true; draw(); } });
+  draw();
+})();
+
+// ===== ④ 개표방송: 막대 엎치락뒤치락 → 당선 확정 도장 =====
+(function tvCount() {
+  // 표를 하나씩 여는 순서 (0 떡볶이, 1 치킨, 2 피자, 3 핫도그, 4 아이스크림, 5 컵라면)
+  // 치킨이 앞서다 → 18번째에 동점 → 20번째에 떡볶이 역전 → 23번째 다시 동점 → 떡볶이 9표로 끝
+  const ORDER = [1,1,0,1,2,1,0,3,1,0,2,1,0,4,1,0,0,0,2,0,5,3,1,0,2];
+  const TOTAL = ORDER.length; // 25
+  const MAXV = 10;            // 막대 끝 = 10표
+  const ROW_H = 76;
+  const STEP = 300;           // 한 표 여는 데 걸리는 시간(ms)
+
+  const rowsEl = document.getElementById("rows");
+  const rowEls = ITEMS.map((it) => {
+    const d = document.createElement("div");
+    d.className = "row";
+    d.innerHTML = `<span class="badge"></span>
+      <div class="name"><span class="emo">${it.emo}</span>${it.name}</div>
+      <div class="track"><div class="bar"></div></div>
+      <div class="votes"><span>0</span><small>표</small></div>`;
+    rowsEl.appendChild(d);
+    return d;
+  });
+  const $ = (id) => document.getElementById(id);
+  const frame = $("tv"), flip = $("flip"), leader = $("leader"), win = $("win");
+
+  let votes, order, lead, timers = [], played = false;
+
+  function rank() {
+    // 표 많은 순, 같으면 바로 전 순서 유지 (그래서 동점일 때 1위가 안 바뀜)
+    order = order.slice().sort((a, b) => votes[b] - votes[a] || order.indexOf(a) - order.indexOf(b));
+  }
+  function paint(bumped) {
+    order.forEach((idx, pos) => {
+      const r = rowEls[idx];
+      r.style.top = pos * ROW_H + "px";
+      r.querySelector(".badge").textContent = pos + 1;
+      r.querySelector(".bar").style.width = (votes[idx] / MAXV) * 100 + "%";
+      r.querySelector(".votes span").textContent = votes[idx];
+      r.classList.toggle("lead", pos === 0 && votes[idx] > 0);
+      if (idx === bumped) { r.classList.remove("bump"); void r.offsetWidth; r.classList.add("bump"); }
+    });
+  }
+  function setLeader(idx, swap) {
+    $("lemo").textContent = idx == null ? "—" : ITEMS[idx].emo;
+    $("lnm").textContent = idx == null ? "개표 전" : ITEMS[idx].name;
+    $("lvt").textContent = idx == null ? 0 : votes[idx];
+    if (swap) { leader.classList.remove("swap"); void leader.offsetWidth; leader.classList.add("swap"); }
+  }
+  function ticker(head, text, done) {
+    $("tkhead").textContent = head;
+    $("tkhead").classList.toggle("done", !!done);
+    $("tktext").innerHTML = text;
+  }
+  function reset() {
+    timers.forEach(clearTimeout); timers = [];
+    votes = ITEMS.map(() => 0);
+    order = ITEMS.map((_, i) => i);
+    lead = null;
+    $("pct").textContent = 0;
+    $("rate").classList.remove("end");
+    $("ratelab").textContent = "개표율";
+    $("capt").textContent = "현재 1위";
+    flip.classList.remove("on");
+    win.classList.remove("on");
+    leader.classList.remove("final", "swap");
+    setLeader(null);
+    ticker("개표 중", "투표함을 열고 있어요");
+    paint();
+  }
+  function play() {
+    reset();
+    ORDER.forEach((idx, k) => {
+      timers.push(setTimeout(() => {
+        votes[idx]++;
+        rank();
+        paint(idx);
+        const n = k + 1;
+        $("pct").textContent = Math.round((n / TOTAL) * 100);
+        const top = order[0];
+        if (lead === null) {
+          lead = top; setLeader(top, true);
+          ticker("개표 중", `<b>${ITEMS[top].name}</b> 먼저 앞서 나가요`);
+        } else if (top !== lead) {
+          // 1위가 바뀌는 순간: 띠가 미끄러져 들어옴
+          const was = lead; lead = top; setLeader(top, true);
+          flip.classList.add("on");
+          timers.push(setTimeout(() => flip.classList.remove("on"), 1700));
+          ticker("1위 바뀜", `<b>${ITEMS[top].name}</b>${josa(ITEMS[top].name, "이", "가")} <b>${ITEMS[was].name}</b>${josa(ITEMS[was].name, "을", "를")} 앞질렀어요`);
+        } else {
+          setLeader(top, false);
+          const second = order[1];
+          if (votes[top] === votes[second]) ticker("개표 중", `<b>${ITEMS[top].name}</b>${josa(ITEMS[top].name, "과", "와")} <b>${ITEMS[second].name}</b> 똑같아요! ${votes[top]}표 대 ${votes[second]}표`);
+          else if (n > 3 && n % 4 === 0) ticker("개표 중", `지금 1위 <b>${ITEMS[top].name}</b> ${votes[top]}표 · 2위 <b>${ITEMS[second].name}</b> ${votes[second]}표`);
+        }
+        if (n === TOTAL) finish();
+      }, 700 + k * STEP));
+    });
+  }
+  function finish() {
+    timers.push(setTimeout(() => {
+      const w = order[0];
+      $("rate").classList.add("end");
+      $("ratelab").textContent = "개표 끝";
+      $("capt").textContent = "1등";
+      leader.classList.add("final");
+      setLeader(w, true);
+      win.classList.add("on");
+      frame.classList.remove("shake"); void frame.offsetWidth; frame.classList.add("shake");
+      ticker("당선 확정", `우리 반 파티 간식 1등은 <b>${ITEMS[w].emo} ${ITEMS[w].name}</b>! ${votes[w]}표를 받았어요`, true);
+    }, 900));
+  }
+  $("replay").addEventListener("click", play);
+  reset();
+  // 화면에 보일 때 한 번만 자동 재생
+  const io = new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting) && !played) { played = true; play(); io.disconnect(); }
+  }, { threshold: 0.5 });
+  io.observe(frame.parentElement);
+})();
+
+// ===== ⑤ 선생님 진행판 =====
+(function teacher() {
+  const IN = new Set([1,2,3,4,6,7,8,10,11,12,14,15,17,18,20,21,23,24]); // 낸 아이 18명
+  document.getElementById("cells").innerHTML = Array.from({ length: 25 }, (_, i) => {
+    const n = i + 1;
+    return `<i class="${IN.has(n) ? "in" : ""}">${n}</i>`;
+  }).join("");
+  // 지금까지 들어온 18명의 표 (2개씩 고르지만 견본은 사람 수로 단순하게)
+  const NOW = [7, 6, 3, 1, 1, 0];
+  const max = 10;
+  document.getElementById("minis").innerHTML = ITEMS.map((it, i) =>
+    `<div class="mini ${i === 0 ? "lead" : ""}"><span class="nm">${it.emo} ${it.name}</span>
+      <span class="tr"><i style="width:${(NOW[i] / max) * 100}%"></i></span><span class="v">${NOW[i]}</span></div>`).join("");
+})();
+</script>
+</body>
+</html>

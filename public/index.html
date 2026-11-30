@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리 반 투표</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;800&display=swap">
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
 <div class="wrap" id="app"></div>
@@ -24,32 +25,57 @@ let st = null, picked = [], lastRoundKey = "", sending = false, err = "", roomEr
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const img = (u) => `background-image:url('${encodeURI(u)}')`;
 
-// 숫자 칸 하나 + 입장 버튼 화면
-function askBox(id, title, sub, onGo) {
+// 입구 화면: 흰 카드 하나 + 숫자 칸(4칸 또는 1칸) + 둥근 화살표
+const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+function askBox(id, label, hint, foot, onGo, digits) {
   if (document.getElementById(id)) return; // 입력 중인 칸을 지우지 않는다
   bar.style.display = "none";
-  app.innerHTML = `<div class="center">
-    <h1>우리 반 <span>투표</span> 🗳️</h1>
-    <div class="big">${title}</div>${sub}
-    <input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="font-size:36px;width:200px;text-align:center;letter-spacing:4px">
-    <button id="go" style="font-size:22px">입장하기</button>
-    <div class="err" id="e">${esc(roomErr)}</div></div>`;
-  const n = document.getElementById(id);
-  n.focus();
-  const go = () => onGo(n.value.replace(/\D/g, ""), (m) => (document.getElementById("e").textContent = m));
+  const boxes = digits
+    ? Array.from({ length: digits }, (_, i) => `<input class="digit" data-i="${i}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="${i + 1}번째 숫자">`).join("")
+    : `<input class="numin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="${label}">`;
+  app.innerHTML = `<div class="entry" id="${id}">
+    <h1>우리 반 <span>투표</span></h1>
+    <div class="ecard"><div class="lab"><strong>${label}</strong><span>${hint}</span></div>
+      <div class="erow">${boxes}<button class="go" id="go" aria-label="들어가기">${ARROW}</button></div>
+      <div class="err" id="e">${esc(roomErr)}</div></div>
+    <div class="foot">${foot}</div></div>`;
+  const ins = [...app.querySelectorAll(".ecard input")];
+  ins[0].focus();
+  const val = () => ins.map((x) => x.value).join("").replace(/\D/g, "");
+  const go = () => onGo(val(), (m) => (document.getElementById("e").textContent = m));
   document.getElementById("go").onclick = go;
-  n.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  ins.forEach((n, i) => {
+    n.oninput = () => {
+      n.value = n.value.replace(/\D/g, "");
+      if (digits) {
+        n.value = n.value.slice(-1);
+        n.classList.toggle("on", !!n.value);
+        if (n.value && ins[i + 1]) ins[i + 1].focus();
+        if (val().length === digits) go();
+      }
+    };
+    n.onkeydown = (e) => {
+      if (e.key === "Enter") go();
+      if (digits && e.key === "Backspace" && !n.value && ins[i - 1]) { ins[i - 1].focus(); ins[i - 1].value = ""; ins[i - 1].classList.remove("on"); }
+    };
+    if (digits) n.onpaste = (e) => {
+      const t = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, digits);
+      if (!t) return;
+      e.preventDefault();
+      ins.forEach((x, k) => { x.value = t[k] || ""; x.classList.toggle("on", !!x.value); });
+      (ins[t.length] || ins[digits - 1]).focus();
+      if (t.length === digits) go();
+    };
+  });
 }
 
 function askRoom() {
-  askBox("rc", "방 번호 4자리를 넣으세요", `<p class="sub">선생님 화면에 있는 번호예요</p>`, async (v, say) => {
-    if (!/^\d{4}$/.test(v)) return say("숫자 4자리를 넣어 주세요");
+  askBox("rc", "방 번호", "선생님 화면에 나온 숫자 4개", `선생님이세요? <a href="/teacher">투표방 만들기</a>`, async (v, say) => {
+    if (!/^\d{4}$/.test(v)) return say("숫자 4개를 넣어 주세요");
     const d = await (await fetch(`/api/r/${v}/state`)).json().catch(() => null);
     if (!d || !d.exists) return say("없는 방 번호예요. 다시 확인해 주세요");
     enterRoom(v);
-  });
-  const c = app.querySelector(".center");
-  if (c && !document.getElementById("tlink")) c.insertAdjacentHTML("beforeend", `<a id="tlink" href="/teacher" style="color:var(--sub);margin-top:24px">선생님이세요? 투표방 만들기 →</a>`);
+  }, 4);
 }
 
 function enterRoom(code) {
@@ -70,9 +96,9 @@ function leaveRoom(msg) {
 }
 
 function login() {
-  askBox("n", "내 번호를 입력하세요", `<p class="sub">${room}번 방${st && st.topic ? " · " + esc(st.topic) : ""} <a href="#" id="other" style="color:var(--sub)">다른 방</a></p>`, (v, say) => {
+  const max = st && st.total ? st.total : 40;
+  askBox("n", "내 번호", `1~${max}번`, `${room}번 방${st && st.topic ? " · " + esc(st.topic) : ""} · <a href="#" id="other">다른 방</a>`, (v, say) => {
     const n = v === "" ? NaN : Number(v);
-    const max = st && st.total ? st.total : 40;
     if (!Number.isInteger(n) || n < 1 || n > max) return say(`1~${max} 사이 번호를 넣어 주세요`);
     num = n;
     try { localStorage.setItem("vote-num:" + room, String(n)); } catch {}
@@ -84,7 +110,7 @@ function login() {
 
 function header() {
   return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
-    <h1>우리 반 <span>투표</span> 🗳️${st && st.topic ? `<div class="topic">${esc(st.topic)}</div>` : ""}</h1>
+    <h1>우리 반 <span>투표</span>${st && st.topic ? `<div class="topic">${esc(st.topic)}</div>` : ""}</h1>
     <span class="pill">${room}번 방 · ${num}번 <a href="#" id="out" style="color:var(--sub);margin-left:6px">바꾸기</a></span></div>`;
 }
 
@@ -97,13 +123,14 @@ function results(counts, mode) {
 }
 
 function render() {
+  app.classList.remove("voting");
   if (!room) return askRoom();
   if (!st) return; // 첫 상태를 받는 중
   if (num === null) return login();
   if (st.winner) {
     bar.style.display = "none";
     app.innerHTML = header() + `<div class="center"><div class="big">🎉 1등은</div>
-      <div class="card ${st.winner.img ? "" : "noimg"}" style="width:min(320px,80vw)">${st.winner.img ? `<div class="img" style="${img(st.winner.img)}"></div>` : ""}<div class="name" style="font-size:32px">${esc(st.winner.name)}</div></div></div>`;
+      <div class="card win ${st.winner.img ? "" : "noimg"}" style="width:min(360px,84vw)">${st.winner.img ? `<div class="img" style="${img(st.winner.img)}"></div>` : ""}<div class="name" style="font-size:36px">${esc(st.winner.name)}</div>${winStamp()}</div></div>`;
     bindOut(); return;
   }
   const r = st.round;
@@ -127,13 +154,15 @@ function render() {
   }
   app.innerHTML = header() + `<p class="sub"><b style="color:${ex ? "var(--bad)" : "var(--acc)"}">${r.n}라운드</b> · ${title}</p>
     <p class="sub" style="font-size:15px">카드를 눌러 고르세요.</p>
-    <div class="grid">${st.items.map((it) => cardHtml(it, true, ex)).join("")}</div>`;
+    <div class="grid vote ${st.items.length === 2 ? "two" : ""}" style="--cols:${colsFor(st.items.length)}">${st.items.map((it) => cardHtml(it, true, ex)).join("")}</div>`;
+  app.classList.add("voting");
+  justStamped = null;
   bindOut();
   app.querySelectorAll(".card[data-id]").forEach((c) => c.onclick = (e) => {
     if (e.target.closest("a")) return;
     const id = c.dataset.id;
     if (picked.includes(id)) picked = picked.filter((x) => x !== id);
-    else { if (r.picks === 1) picked = [id]; else if (picked.length < r.picks) picked.push(id); }
+    else { if (r.picks === 1) picked = [id]; else if (picked.length < r.picks) picked.push(id); else return; justStamped = id; }
     render();
   });
   const done = st.mine && same(st.mine, picked);
@@ -144,6 +173,17 @@ function render() {
   document.getElementById("send").onclick = send;
 }
 
+let justStamped = null;
+const colsFor = (n) => (n <= 2 ? 2 : n <= 3 ? 3 : n === 4 ? 4 : n <= 6 ? 3 : n <= 8 ? 4 : 5);
+// 붉은 기표 도장: 고르기 = 동그라미 안 '卜', 빼기 = 동그라미 안 ✕
+function stampSvg(ex, pop) {
+  const mark = ex
+    ? `<path d="M34 34 L66 66 M66 34 L34 66" stroke="#d7261e" stroke-width="8" stroke-linecap="round"/>`
+    : `<path d="M50 22 V78 M50 46 L70 54" stroke="#d7261e" stroke-width="8" stroke-linecap="round" fill="none"/>`;
+  return `<svg class="stamp ${pop ? "pop" : ""}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="rgba(229,72,77,.12)" stroke="#d7261e" stroke-width="7"/>${mark}</svg>`;
+}
+// 1등 카드 귀퉁이 '당선' 도장
+const winStamp = () => `<svg class="stamp" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="rgba(215,38,30,.08)" stroke="#d7261e" stroke-width="6"/><circle cx="50" cy="50" r="35" fill="none" stroke="#d7261e" stroke-width="2.5"/><text x="50" y="60" text-anchor="middle" font-family="Black Han Sans, sans-serif" font-size="30" fill="#d7261e">당선</text></svg>`;
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
 function cardHtml(it, selectable, ex) {
@@ -151,6 +191,7 @@ function cardHtml(it, selectable, ex) {
   return `<div class="card ${sel ? "sel" : ""} ${ex ? "ex" : ""} ${it.img ? "" : "noimg"}" ${selectable ? `data-id="${it.id}"` : ""}>
     ${it.img ? `<div class="img" style="${img(it.img)}"></div>` : ""}<div class="name">${esc(it.name)}</div>
     <span class="badge">${ex ? "빼기" : "선택"}</span>
+    ${selectable ? stampSvg(ex, sel && justStamped === it.id) : ""}
     ${it.url ? `<a class="more" href="${esc(it.url)}" target="_blank" rel="noopener">↗</a>` : ""}</div>`;
 }
 
