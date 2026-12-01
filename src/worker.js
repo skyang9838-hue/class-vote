@@ -61,17 +61,37 @@ function propose(state) {
     r.mode === "exclude" ? counts[a] - counts[b] : counts[b] - counts[a]
   );
   const keep = Math.min(r.keep, order.length);
-  const survivors = order.slice(0, keep);
-  let ties = [];
+  let survivors = order.slice(0, keep);
+  let ties = [], auto = false;
   if (keep > 0 && keep < order.length) {
     const edge = counts[order[keep - 1]];
-    if (counts[order[keep]] === edge) ties = order.filter((id) => counts[id] === edge);
+    // 경계에서 동점이면 동점인 것은 모두 같이 올린다 (선생님이 줄을 눌러 바꿀 수 있음)
+    if (counts[order[keep]] === edge) {
+      ties = order.filter((id) => counts[id] === edge);
+      survivors = order.filter((id) => (r.mode === "exclude" ? counts[id] <= edge : counts[id] >= edge));
+      // 다 같이 올라가면 줄어드는 게 없으니, 그때는 계획 개수만큼 자르고 동점 표시만 한다
+      if (survivors.length >= order.length) { survivors = order.slice(0, keep); auto = true; }
+    }
   }
-  return { counts, survivors, ties };
+  return { counts, survivors, ties, auto }; // auto = 동점 중 일부를 앱이 임의로 고름
 }
 
 const clampTotal = (v, d) => Math.max(1, Math.min(40, Math.round(Number(v)) || d));
 const MAX_ITEMS = 40;
+// 계획 = 라운드마다 남길 개수 배열
+const cleanPlan = (p) => (Array.isArray(p) ? p.slice(0, 40).map((k) => Math.max(1, Math.min(40, Math.round(Number(k)) || 1))) : []);
+
+// 라운드 열기 (start·advance가 같이 씀)
+function startRound(s, body) {
+  const mode = body.mode === "exclude" ? "exclude" : "pick";
+  const n = s.alive.length;
+  const picks = Math.max(1, Math.min(n - 1, Number(body.picks) || 1));
+  const keep = Math.max(1, Math.min(n - 1, Number(body.keep) || 1));
+  s.roundNo += 1;
+  s.round = { n: s.roundNo, mode, picks, keep, open: true, reveal: !!body.reveal, proposal: null };
+  s.votes = {};
+  s.stage = "prep";
+}
 
 export class VoteRoom {
   constructor(ctx) {
@@ -95,7 +115,7 @@ export class VoteRoom {
     this.state = null;
   }
 
-  fresh(code, pin, total, items = [], topic = "") {
+  fresh(code, pin, total, items = [], topic = "", plan = []) {
     return {
       v: 3,
       code,
@@ -109,6 +129,8 @@ export class VoteRoom {
       votes: {}, // 번호 -> [id]
       history: [],
       roundNo: 0,
+      plan, // 라운드마다 남길 개수
+      stage: "prep", // prep 준비 · join 입장 화면(TV에 QR)
     };
   }
 
@@ -146,6 +168,8 @@ export class VoteRoom {
       winner: s.announced && s.alive.length === 1 && !r ? s.items.find((i) => i.id === s.alive[0]) : null,
       round: r && { n: r.n, mode: r.mode, picks: r.picks, keep: r.keep, open: r.open },
       voted: Object.keys(s.votes).length,
+      plan: s.plan || [], // 미리보기에서 다음 라운드 모양을 그릴 때 씀
+      histLen: s.history.length,
       mine: num && s.votes[num] ? s.votes[num] : null,
       // 표 수는 아이들에게 보내지 않는다 (선생님만 봄)
     };
@@ -211,19 +235,18 @@ export class VoteRoom {
       if (bad) return bad;
 
       if (action === "reset") {
-        this.state = this.fresh(s.code, s.pin, s.total, s.items, s.topic);
+        this.state = this.fresh(s.code, s.pin, s.total, s.items, s.topic, s.plan || []);
       } else if (action === "total") {
         s.total = clampTotal(body.total, s.total);
       } else if (action === "start") {
         if (s.alive.length < 2) return json({ error: "항목을 2개 이상 넣어 주세요" }, 400);
         if (s.round) return json({ error: "진행 중인 라운드를 먼저 끝내 주세요" }, 400);
-        const mode = body.mode === "exclude" ? "exclude" : "pick";
-        const n = s.alive.length;
-        const picks = Math.max(1, Math.min(n - 1, Number(body.picks) || 1));
-        const keep = Math.max(1, Math.min(n - 1, Number(body.keep) || 1));
-        s.roundNo += 1;
-        s.round = { n: s.roundNo, mode, picks, keep, open: true, reveal: !!body.reveal, proposal: null };
-        s.votes = {};
+        startRound(s, body);
+      } else if (action === "plan") {
+        s.plan = cleanPlan(body.plan);
+      } else if (action === "stage") {
+        s.stage = body.stage === "join" ? "join" : "prep";
+        if (body.plan) s.plan = cleanPlan(body.plan);
       } else if (action === "announce") {
         s.announced = !s.announced;
       } else if (action === "topic") {
@@ -268,8 +291,9 @@ export class VoteRoom {
         const p = s.round && s.round.proposal;
         if (!p) return json({ error: "마감 뒤에 고를 수 있어요" }, 400);
         const id = body.id;
+        p.auto = false;
         p.survivors = p.survivors.includes(id) ? p.survivors.filter((x) => x !== id) : [...p.survivors, id];
-      } else if (action === "next") {
+      } else if (action === "next" || action === "advance") {
         const p = s.round && s.round.proposal;
         if (!p || p.survivors.length < 1) return json({ error: "남길 항목이 없어요" }, 400);
         s.history.push({
@@ -283,6 +307,8 @@ export class VoteRoom {
         s.alive = s.alive.filter((id) => p.survivors.includes(id));
         s.round = null;
         s.votes = {};
+        // advance = 마감 결과대로 넘기고 바로 다음 라운드를 연다 (남은 게 1개면 1등)
+        if (action === "advance" && body.mode && s.alive.length >= 2) startRound(s, body);
       } else {
         return json({ error: "모르는 동작" }, 400);
       }

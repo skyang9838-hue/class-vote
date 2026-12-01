@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="/style.css?v=5">
 <script src="/qrcode.js"></script>
+<script src="/plan.js?v=1"></script>
 <style>
   .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
   .panel label { display:flex; gap:8px; align-items:center; font-weight:800; }
@@ -68,6 +69,26 @@
   .bignums span { height:64px; display:grid; place-items:center; border-radius:14px; background:#fff; border:2px dashed var(--line); font-size:26px; font-weight:900; color:var(--sub); }
   .bignums span.on { background:var(--acc); border:2px solid var(--acc); color:#fff; }
   .tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .steprow2 { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  /* 투표 계획표 */
+  .plan { display:grid; gap:8px; }
+  .prow { display:grid; grid-template-columns:90px auto 1fr; gap:14px; align-items:center; background:#f3f6fb; border-radius:14px; padding:10px 14px; font-size:20px; font-weight:800; }
+  .prow .rn { color:var(--acc); }
+  .prow .rt { color:var(--sub); font-size:17px; }
+  .prow .one { font-size:24px; color:var(--bad); margin-left:6px; }
+  @media (max-width:560px) { .prow { grid-template-columns:auto 1fr; } .prow .rt { grid-column:1 / -1; } }
+  .nextline { margin-top:14px; font-size:20px; font-weight:800; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .nextline .rt { color:var(--sub); font-size:17px; }
+  /* 입장 화면 (TV): QR + 방 번호만 */
+  .joinfull { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:24px; }
+  .joinfull .jf { display:flex; align-items:center; justify-content:center; gap:6vw; flex-wrap:wrap; }
+  .joinfull .jf svg { width:min(72vh, 46vw); height:auto; box-shadow:0 8px 0 #c9d8f6; border-radius:18px; }
+  .joinfull .jcode { font-size:clamp(110px, 20vw, 300px); font-weight:900; color:var(--acc); line-height:1; letter-spacing:6px; }
+  @media (max-aspect-ratio:1/1) { .joinfull .jf { flex-direction:column; } .joinfull .jf svg { width:min(80vw, 55vh); } }
+  .corner { position:fixed; }
+  .corner.tl { top:14px; left:14px; }
+  .corner.br { bottom:16px; right:16px; font-size:18px; padding:12px 18px; border-radius:14px; }
+  .corner.bl { bottom:20px; left:16px; }
 </style>
 </head>
 <body>
@@ -203,8 +224,9 @@ const roomUrl = () => location.origin + "/" + room;
 function showBigQr() {
   const o = document.createElement("div");
   o.style.cssText = "position:fixed;inset:0;background:rgba(10,11,14,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:9;cursor:pointer;padding:16px;text-align:center";
-  o.innerHTML = qrSvg(roomUrl(), Math.min(innerWidth - 32, innerHeight - 220, 560))
-    + `<div class="join" style="font-size:clamp(24px,4vw,40px)"><b>${JOIN}</b> → 방 번호 <b style="font-size:1.4em">${room}</b></div><div class="sub">아무 데나 누르면 닫혀요</div>`;
+  o.title = "누르면 닫혀요";
+  o.innerHTML = qrSvg(roomUrl(), Math.min(innerWidth - 32, innerHeight - 200, 560))
+    + `<div style="font-size:clamp(64px,12vh,140px);font-weight:900;color:#fff;letter-spacing:4px;line-height:1">${room}</div>`;
   o.onclick = () => o.remove();
   document.body.appendChild(o);
 }
@@ -284,7 +306,7 @@ function bindEdit() {
 
 // Ctrl+V: 고른 카드에 사진 넣기, 안 골랐으면 새 항목
 document.addEventListener("paste", async (e) => {
-  if (!st || st.round) return;
+  if (!st || st.round || st.stage === "join") return;
   const file = [...(e.clipboardData.items || [])].find((i) => i.type.startsWith("image/"));
   if (!file) return;
   e.preventDefault();
@@ -295,29 +317,60 @@ document.addEventListener("paste", async (e) => {
   await load();
 });
 
-// 다음 라운드 설정 (화면에서만 바꾸고, 시작할 때 보낸다)
-let setup = null;
-function defaults(n) {
-  if (n === 2) return { key: "2:" + st.roundNo, mode: "duel", picks: 1, keep: 1 };
-  return { key: n + ":" + st.roundNo, mode: n > 5 ? "exclude" : "pick", picks: n > 5 ? 3 : 1, keep: n > 5 ? n - 3 : n > 2 ? 2 : 1 };
+// 투표 계획: 라운드마다 남길 개수만 서버에 저장. 규칙은 plan.js
+const P = window.VotePlan;
+const stepper = (attr, v) => `<span class="stepper"><button ${attr} data-d="-1" aria-label="줄이기">−</button><b>${v}</b><button ${attr} data-d="1" aria-label="늘리기">+</button></span>`;
+const PREV_BTN = `<button class="ghost" id="pv" title="아이 화면을 폰 크기 창으로 봐요 (표는 안 들어가요)">📱 아이 화면 보기</button>`;
+const plan = () => st.plan || [];
+// from번째 라운드부터 m개로 다시 맞춘 계획 (앞쪽 지난 라운드는 그대로 둠)
+function planFrom(from, m, rest) {
+  const head = plan().slice(0, from);
+  while (head.length < from) head.push(1);
+  return head.concat(P.fit(m, rest));
 }
-const stepper = (id, v) => `<span class="stepper"><button data-dec="${id}" aria-label="줄이기">−</button><b>${v}</b><button data-inc="${id}" aria-label="늘리기">+</button></span>`;
+
+function planRows(n, ks, base) {
+  let m = n;
+  return ks.map((k, i) => {
+    const last = m === 2;
+    const row = `<div class="prow"><span class="rn">${last ? "결승" : base + i + 1 + "라운드"}</span>
+      <span>${m}개 → ${last ? "<b class='one'>1등</b>" : stepper(`data-pk="${i}"`, k) + (k === 1 ? "<b class='one'>1등</b>" : "개")}</span>
+      <span class="rt">${P.text(P.rule(m, k))}</span></div>`;
+    m = k;
+    return row;
+  }).join("");
+}
+
+function renderJoin(n) {
+  const base = st.history.length;
+  app.innerHTML = `<div class="joinfull">
+    <button class="ghost corner tl" id="back">← 준비로</button>
+    <div class="jf" id="qr" style="cursor:pointer">${qrSvg(roomUrl(), 600)}<div class="jcode">${room}</div></div>
+    <button class="corner br" id="go1">▶ ${base + 1}라운드 시작</button>
+    <span class="err corner bl">${esc(err)}</span></div>`;
+  document.getElementById("back").onclick = async () => { await admin("stage", { stage: "prep" }); load(); };
+  document.getElementById("go1").onclick = async () => {
+    const ks = P.fit(n, plan().slice(base));
+    await admin("start", P.rule(n, ks[0]));
+    load();
+  };
+}
 
 function render() {
   const r = st.round;
   const alive = st.items.filter((i) => st.alive.includes(i.id));
   const n = alive.length;
   const won = n === 1 && !r && st.history.length;
-  const step = won ? 4 : r ? (r.open ? 2 : 3) : st.history.length ? 3 : 1;
-  const steps = ["항목 넣기", "투표", "결과·다음", "1등 발표"].map((t, i) => `<span class="${i + 1 === step ? "now" : i + 1 < step ? "done" : ""}">${i + 1} ${t}</span>`).join("");
+  const join = !r && !won && st.stage === "join" && n >= 2;
+  if (join) return renderJoin(n);
+  const step = won ? 4 : r ? 3 : 1;
+  const steps = ["준비", "입장", "투표", "1등 발표"].map((t, i) => `<span class="${i + 1 === step ? "now" : i + 1 < step ? "done" : ""}">${i + 1} ${t}</span>`).join("");
   const small = `<div style="display:flex;gap:14px;align-items:center"><div id="qr" title="크게 보기" style="cursor:pointer">${qrSvg(roomUrl(), 84)}</div>
-      <div class="join">방 번호 <b style="font-size:1.4em">${room}</b><div style="font-size:.65em;color:var(--sub)">${JOIN}</div></div></div>`;
+      <div class="join">방 번호 <b style="font-size:1.4em">${room}</b></div></div>`;
   let html = `<p class="hint" style="margin:0 0 6px"><a href="/teacher" style="color:var(--sub)">← 내 방 목록</a></p>
     <div class="tophead"><h1>우리 반 <span>투표</span>${!r ? `<div><input id="topic" class="topicin" placeholder="무엇을 정하나요? (눌러서 쓰기)" value="${esc(st.topic || "")}"></div>` : st.topic ? `<div class="topic">${esc(st.topic)}</div>` : ""}</h1>
     ${step === 1 ? "" : small}</div>
-    <div class="steps">${steps}</div>`;
-  if (step === 1) html += `<div class="joinbig"><div id="qr" title="크게 보기" style="cursor:pointer">${qrSvg(roomUrl(), 116)}</div>
-      <div><div class="lab">방 번호</div><div class="code">${room}</div><div class="how"><b>${JOIN}</b> → 방 번호 → 내 번호 · QR을 찍어도 돼요</div></div></div>`;
+    <div class="steprow2"><div class="steps">${steps}</div>${PREV_BTN}</div>`;
 
   if (won) {
     const w = alive[0];
@@ -326,48 +379,53 @@ function render() {
       <button id="announce" class="startbtn" style="width:auto;padding:16px 30px">${st.announced ? "아이들 화면에서 가리기" : "📣 아이들에게 발표하기"}</button>
       <p class="sub">${st.announced ? "아이들 화면에 1등이 떠 있어요" : "아직 아이들 화면에는 안 보여요"}</p></div>`;
   } else if (!r) {
-    const d = defaults(n);
-    if (!setup || setup.key !== d.key) setup = d;
-    if (setup.mode === "duel" && n !== 2) setup = { ...d, mode: "pick" };
-    const ex = setup.mode === "exclude";
-    const how = setup.mode === "duel"
-      ? `<div class="steprow">한 명이 하나 고르고 → 1개 남겨요</div>`
-      : `<div class="steprow"><span>한 명이 ${stepper("picks", setup.picks)}개 ${ex ? "빼고" : "고르고"}</span><span>${n}개 → ${stepper("keep", setup.keep)}개 남김</span></div>`;
-    html += `<div class="setup"><h3>${st.roundNo + 1}라운드 · 남은 항목 ${n}개</h3>
-        <div class="modes">
-          <button class="mode ex ${ex ? "on" : ""}" data-mode="exclude" ${n === 2 ? "disabled" : ""}>✕ 빼기<small>싫은 것을 빼요</small></button>
-          <button class="mode ${setup.mode === "pick" ? "on" : ""}" data-mode="pick" ${n === 2 ? "disabled" : ""}>✓ 고르기<small>좋은 것을 골라요</small></button>
-          <button class="mode ${setup.mode === "duel" ? "on" : ""}" data-mode="duel" ${n !== 2 ? "disabled" : ""}>둘 중 하나<small>${n === 2 ? "결승!" : "2개 남으면"}</small></button>
-        </div>
-        ${how}
-        <button id="start" class="startbtn" ${n < 2 ? "disabled" : ""}>▶ ${st.roundNo + 1}라운드 시작</button>
-        <span class="err">${esc(err)}</span></div>
-      <p class="hint">카드를 누르고 Ctrl+V 하면 복사한 사진이 들어가요. 아무 카드도 안 고르고 Ctrl+V 하면 그 사진으로 새 항목이 생겨요. 이름은 눌러서 고쳐요.</p>
+    // ① 준비: 항목 넣기 + 투표 계획 (아이들에게는 아직 안 보여 줌)
+    const base = st.history.length;
+    const ks = P.fit(n, plan().slice(base));
+    html += `<p class="hint">카드를 누르고 Ctrl+V 하면 복사한 사진이 들어가요. 아무 카드도 안 고르고 Ctrl+V 하면 그 사진으로 새 항목이 생겨요. 이름은 눌러서 고쳐요.</p>
       <div class="grid">${alive.map((it) => `<div class="card ed ${it.img ? "" : "noimg"} ${selId === it.id ? "on" : ""}" data-id="${it.id}">
         <button class="x" data-del="${it.id}" title="지우기">✕</button>
         ${it.img ? `<div class="img" style="${img(it.img)}"></div>` : ""}<div class="name" contenteditable="true" data-ren="${it.id}">${esc(it.name || "")}</div></div>`).join("")}
-        <div class="card add"><div class="big" style="font-size:22px">+ 추가</div><input id="addname" placeholder="이름 치고 Enter"></div></div>`;
+        <div class="card add"><div class="big" style="font-size:22px">+ 추가</div><input id="addname" placeholder="이름 치고 Enter"></div></div>
+      <div class="setup"><h3>투표 계획 · 항목 ${n}개</h3>
+        ${n >= 2 ? `<div class="plan">${planRows(n, ks, base)}</div><p class="hint">−/+로 라운드마다 남길 개수를 바꿔요. 1로 줄이면 그 라운드에서 1등이 나와요.</p>` : `<p class="sub">항목을 2개 이상 넣어 주세요</p>`}
+        <button id="tojoin" class="startbtn" ${n < 2 ? "disabled" : ""}>다 됐어요 → 입장 화면 (QR)</button>
+        <span class="err">${esc(err)}</span></div>`;
   } else {
     const ex = r.mode === "exclude";
-    const label = n === 2 && !ex ? "둘 중 하나" : ex ? `빼고 싶은 것 ${r.picks}개` : `좋은 것 ${r.picks}개`;
-    html += `<p class="sub"><b style="color:${ex ? "var(--bad)" : "var(--acc)"}">${r.n}라운드</b> · ${label} → ${r.keep}개 남김</p>
-      <div class="votehead"><div class="cnt">${st.votedNums.length} / ${st.total}<small> 명 냈어요</small></div>
-        ${r.open ? `<button id="close" class="bigbtn">마감하기</button>`
-                 : `<button id="next" class="bigbtn">이대로 다음 단계 (${r.proposal.survivors.length}개 남김)</button><button class="ghost" id="reopen">다시 열기</button>`}</div>
-      ${r.open ? `<div class="bignums">${Array.from({ length: st.total }, (_, i) => i + 1).map((k) => `<span class="${st.votedNums.includes(k) ? "on" : ""}">${k}</span>`).join("")}</div>` : ""}
-      <div class="tools"><button class="ghost" id="tres">${showRes ? "결과 숨기기" : "📊 결과 보기"}</button>
+    const label = n === 2 && !ex ? "둘 중 하나 골라요" : ex ? `싫은 것 ${r.picks}개씩 빼요` : `좋은 것 ${r.picks}개 골라요`;
+    html += `<p class="sub"><b style="color:${ex ? "var(--bad)" : "var(--acc)"}">${r.n}라운드</b> · ${label} → ${r.keep}개 남김</p>`;
+    if (r.open) {
+      html += `<div class="votehead"><div class="cnt">${st.votedNums.length} / ${st.total}<small> 명 냈어요</small></div>
+          <button id="close" class="bigbtn">마감하기</button></div>
+        <div class="bignums">${Array.from({ length: st.total }, (_, i) => i + 1).map((k) => `<span class="${st.votedNums.includes(k) ? "on" : ""}">${k}</span>`).join("")}</div>`;
+    } else {
+      const p = r.proposal, S = p.survivors.length;
+      const tie1 = S === 1 && p.auto; // 1등이 동점인데 앱이 임의로 고른 상태 → 선생님이 골라야 함
+      const stuck = S === 0 || S === n || tie1;
+      const nx = st.history.length + 1;
+      const ks = S > 1 ? P.fit(S, plan().slice(nx)) : [];
+      const nr = S > 1 ? P.rule(S, ks[0]) : null;
+      html += `<div class="votehead"><div class="cnt">${st.votedNums.length} / ${st.total}<small> 명 냈어요</small></div>
+          <button id="adv" class="bigbtn" ${stuck ? "disabled" : ""}>${S === 1 ? "🎉 1등 확정" : `▶ ${r.n + 1}라운드 시작`}</button>
+          <button class="ghost" id="reopen">다시 열기</button></div>`;
+      if (nr && !stuck) html += `<div class="nextline">다음 ${r.n + 1}라운드 · ${S}개 → ${S === 2 ? "<b style='color:var(--bad)'>1등</b>" : stepper('data-nk="1"', ks[0]) + "개"} <span class="rt">· ${P.text(nr)}</span></div>`;
+      if (stuck) html += `<p class="err" style="margin-top:10px">${tie1 ? "1등이 동점이에요. 동점끼리 한 번 더 하려면 동점 줄을 눌러 ✅를 붙이고, 아니면 1등을 골라 주세요." : S === 0 ? "남길 항목이 없어요. 아래 줄을 눌러 남길 것(✅)을 골라 주세요." : "모두 동점이라 다 남았어요. 아래 줄을 눌러 남길 것(✅)을 골라 주세요."}</p>`;
+      else if (p.ties.length) html += `<p class="sub" style="margin-top:10px">${S > r.keep ? `동점이라 ${S}개가 함께 올라가요.` : "동점이 있어서 일부는 앱이 골랐어요 (동점 표시)."} 줄을 눌러 바꿀 수 있어요.</p>`;
+    }
+    html += `<div class="tools"><button class="ghost" id="tres">${showRes ? "결과 숨기기" : "📊 결과 보기"}</button>
         <button class="ghost" id="twho">${showWho ? "누가 뭘 골랐나 숨기기" : "누가 뭘 골랐나 보기"}</button></div>`;
     if (showRes) {
-      html += (!r.open ? `<p class="sub" style="margin-top:16px">✅ = 남는 항목. 줄을 누르면 남김/뺌을 바꿀 수 있어요${r.proposal.ties.length ? " (동점 있음 — 직접 골라 주세요)" : ""}.</p>` : "") + results(r);
+      html += (!r.open ? `<p class="sub" style="margin-top:16px">✅ = 남는 항목. 줄을 누르면 남김/뺌을 바꿀 수 있어요.</p>` : "") + results(r);
     } else {
-      html += `<p class="hidden-note">결과를 숨겼어요 (TV에 띄워도 안전)${!r.open ? " — 다음 단계로 가기 전에 [결과 보기]로 확인하세요" : ""}</p>`;
+      html += `<p class="hidden-note">결과를 숨겼어요 (TV에 띄워도 안전)${!r.open ? " — 넘어가기 전에 [결과 보기]로 확인하세요" : ""}</p>`;
     }
     if (showWho) html += whoPicked();
   }
 
   if (st.history.length && showRes) {
     html += `<div class="hist"><b>지난 라운드</b><ul>` + st.history.map((h) =>
-      `<li>${h.n}라운드 (${h.mode === "exclude" ? "제외" : "선택"}, ${h.voted}명): ` +
+      `<li>${h.n}라운드 (${h.mode === "exclude" ? "빼기" : "고르기"}, ${h.voted}명): ` +
       Object.entries(h.counts).sort((a, b) => b[1] - a[1]).map(([id, c]) => `${esc((st.items.find((i) => i.id === id) || { name: "(지운 항목)" }).name)} ${c}${h.survivors.includes(id) ? "" : " ✕"}`).join(" · ") + `</li>`).join("") + `</ul></div>`;
   }
   html += `<div class="panel" style="margin-top:32px;opacity:.75"><span>아이들은 표 수를 못 봐요. 결과는 이 화면에만 보여요</span>
@@ -375,31 +433,42 @@ function render() {
     ${!r ? `<label>인원 <input id="total" type="number" min="1" max="40" value="${st.total}" style="width:80px;text-align:center"> 명</label>` : ""}
     <button class="ghost" id="reset">처음부터 다시</button>${r ? `<span class="err">${esc(err)}</span>` : ""}</div>`;
   app.innerHTML = html;
-  document.getElementById("qr").onclick = showBigQr;
+  const qr = document.getElementById("qr");
+  if (qr) qr.onclick = showBigQr;
+  document.getElementById("pv").onclick = () => window.open(`/${room}?preview=1`, "kidview", "width=420,height=820");
   const tot = document.getElementById("total");
   if (tot) tot.onchange = async () => { await admin("total", { total: Number(tot.value) }); await load(); };
 
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = async () => { await fn(); await load(); }; };
-  on("start", () => setup.mode === "duel"
-    ? admin("start", { mode: "pick", picks: 1, keep: 1 })
-    : admin("start", { mode: setup.mode, picks: setup.picks, keep: setup.keep }));
-  app.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => {
-    const m = b.dataset.mode;
-    if (m === setup.mode) return;
-    setup.mode = m;
-    if (m === "exclude") { setup.picks = Math.min(3, n - 1); setup.keep = Math.max(1, n - 3); }
-    if (m === "pick") { setup.picks = 1; setup.keep = Math.min(2, n - 1); }
-    render();
+  // 준비: 계획 −/+ (그 라운드 뒤는 새로 짬)
+  app.querySelectorAll("[data-pk]").forEach((b) => b.onclick = async () => {
+    const base = st.history.length, i = Number(b.dataset.pk);
+    const ks = P.fit(n, plan().slice(base));
+    let m = n; for (let j = 0; j < i; j++) m = ks[j];
+    const k = Math.max(1, Math.min(m - 1, ks[i] + Number(b.dataset.d)));
+    if (k === ks[i]) return;
+    await admin("plan", { plan: planFrom(base, n, ks.slice(0, i).concat([k])) });
+    load();
   });
-  app.querySelectorAll("[data-inc],[data-dec]").forEach((b) => b.onclick = () => {
-    const k = b.dataset.inc || b.dataset.dec;
-    setup[k] = Math.max(1, Math.min(n - 1, setup[k] + (b.dataset.inc ? 1 : -1)));
-    render();
+  on("tojoin", () => admin("stage", { stage: "join", plan: planFrom(st.history.length, n, plan().slice(st.history.length)) }));
+  // 마감 뒤: 다음 라운드 남길 개수 −/+, 한 번에 넘기기
+  app.querySelectorAll("[data-nk]").forEach((b) => b.onclick = async () => {
+    const S = r.proposal.survivors.length, nx = st.history.length + 1;
+    const ks = P.fit(S, plan().slice(nx));
+    const k = Math.max(1, Math.min(S - 1, ks[0] + Number(b.dataset.d)));
+    if (k === ks[0]) return;
+    await admin("plan", { plan: planFrom(nx, S, [k]) });
+    load();
+  });
+  on("adv", () => {
+    const S = r.proposal.survivors.length;
+    if (S === 1) return admin("advance");
+    const ks = P.fit(S, plan().slice(st.history.length + 1));
+    return admin("advance", P.rule(S, ks[0]));
   });
   on("close", () => admin("close"));
   on("announce", () => admin("announce"));
   bindEdit();
-  on("next", () => admin("next"));
   on("reopen", () => admin("reopen"));
   const tres = document.getElementById("tres");
   if (tres) tres.onclick = () => { showRes = !showRes; saveView(); render(); };
